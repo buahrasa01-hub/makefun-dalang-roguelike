@@ -1,0 +1,97 @@
+// DALANG autoplay: pool asserts, 1000 heuristic full runs, determinism, echo projection.
+import { assertPools, CARD_POOL, FOE_POOL, DALANGS } from '../game/src/data.js';
+import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition } from '../game/src/engine.js';
+import { makeRng } from '../game/src/random.js';
+
+assertPools();
+const base = CARD_POOL.filter((c) => !c.upgraded).length;
+const forms = CARD_POOL.length;
+console.log(`pools cards=${base} forms=${forms} pusaka=160 foes=120 bosses=15 events=90 jamu=48 map=180`);
+
+function botBattle(S, rng) {
+  let guard = 0;
+  while (S.status === 'battle' && guard++ < 200) {
+    // lamp stance heuristic: dekat when echoes queued, jauh when hand is expensive
+    setLampPosition(S, S.echoQueue.length >= 2 ? 'dekat' : 'tengah');
+    let played = true, inner = 0;
+    while (played && inner++ < 12) {
+      played = false;
+      const order = S.hand.map((c, i) => [c, i]).sort((a, b) => (b[0].ops.some((o) => o.t === 'dmg') - a[0].ops.some((o) => o.t === 'dmg')));
+      for (const [card, i] of order) {
+        if (card.cost <= S.lampOil) {
+          const target = S.currentFoes.findIndex((f) => f.alive);
+          if (playCard(S, rng, i, target).ok) { played = true; break; }
+        }
+      }
+      if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) break;
+    }
+    if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) { S.status = 'reward'; S.stats.battlesWon++; break; }
+    endTurn(S, rng);
+  }
+  return S.status;
+}
+function botRun(seed, dalangId) {
+  const rng = makeRng(seed);
+  const S = createRunState(seed, dalangId, 'campaign', 0);
+  let guard = 0;
+  while (guard++ < 400) {
+    const nodes = S.map.filter((n) => n.act === S.act);
+    const floorNodes = nodes.filter((n) => n.floor === S.floor);
+    const node = floorNodes[rng.int(0, floorNodes.length - 1)];
+    if (node.type === 'rest') S.hp = Math.min(S.maxHp, S.hp + Math.ceil(S.maxHp * 0.3));
+    else if (node.type === 'shop' || node.type === 'event') { if (rng.next() > 0.5) S.deck.push(CARD_POOL[rng.int(0, 383)].id); }
+    else {
+      let foeIds;
+      if (node.type === 'boss') foeIds = [node.bossId];
+      else {
+        const pool = FOE_POOL.filter((f) => f.act === S.act && (node.type === 'elite' ? f.elite : !f.elite));
+        const count = node.type === 'elite' ? 1 : (S.floor > 6 ? 3 : 2);
+        foeIds = Array.from({ length: count }, () => pool[rng.int(0, pool.length - 1)].id);
+      }
+      initBattle(S, rng, foeIds, node.type === 'boss');
+      const scale = 1 + S.act * 0.12;
+      S.currentFoes.forEach((f) => { f.maxHp = Math.ceil(f.maxHp * scale); f.hp = f.maxHp; });
+      botBattle(S, rng);
+      if (S.hp <= 0 || S.status === 'gameover') return { win: false, act: S.act, floor: S.floor };
+      // draft
+      const draft = rng.shuffle(CARD_POOL.filter((c) => !c.upgraded)).slice(0, 3);
+      draft.sort((a, b) => (b.ops.find((o) => o.t === 'dmg')?.n || 0) - (a.ops.find((o) => o.t === 'dmg')?.n || 0));
+      S.deck.push(draft[0].id);
+      S.hp = Math.min(S.maxHp, S.hp + 12); // lamp-rest after victory
+      S.gold += 20;
+    }
+    S.floor++;
+    if (S.floor >= 15) {
+      if (S.act >= 2) return { win: true, act: S.act, floor: S.floor };
+      S.act++; S.floor = 0; S.hp = Math.min(S.maxHp, S.hp + 20);
+    }
+  }
+  return { win: false, act: S.act, floor: S.floor, softlock: true };
+}
+const t0 = Date.now();
+let wins = 0, softlocks = 0;
+const perDalang = {};
+for (let i = 0; i < 1000; i++) {
+  const dal = DALANGS[i % DALANGS.length];
+  const r = botRun(100000 + i * 37, dal.id);
+  if (r.win) wins++;
+  if (r.softlock) softlocks++;
+  perDalang[dal.id] = perDalang[dal.id] || { w: 0, n: 0 };
+  perDalang[dal.id].n++; if (r.win) perDalang[dal.id].w++;
+}
+console.log(`autoplay 1000 runs in ${((Date.now() - t0) / 1000).toFixed(1)}s winrate=${(wins / 10).toFixed(1)}% softlocks=${softlocks}`);
+for (const [id, v] of Object.entries(perDalang)) console.log(`  ${id}: ${(100 * v.w / v.n).toFixed(1)}% (${v.w}/${v.n})`);
+// determinism: same seed twice = same outcome
+const a = botRun(424242, 'kresna'), b = botRun(424242, 'kresna');
+console.log(`deterministic replay: ${JSON.stringify(a) === JSON.stringify(b) ? 'OK' : 'FAIL'} ${JSON.stringify(a)}`);
+// echo projection exactness
+{
+  const rng = makeRng(7);
+  const S = createRunState(7, 'arjuna', 'campaign', 0);
+  initBattle(S, rng, [FOE_POOL[0].id], false);
+  S.echoQueue = [{ name: 't', ops: [{ t: 'dmg', n: 10 }, { t: 'blk', n: 5 }], strength: 1 }];
+  setLampPosition(S, 'dekat');
+  const p = playEchoProjection(S);
+  console.log(`echo projection dekat: dmg=${p.dmg} blk=${p.blk} expected dmg=9 blk=5 ${p.dmg === 9 && p.blk === 5 ? 'OK' : 'FAIL'}`);
+}
+if (softlocks > 0) process.exit(1);

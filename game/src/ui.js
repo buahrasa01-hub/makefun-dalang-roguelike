@@ -1,0 +1,451 @@
+// DALANG ui: menu, battle (echo queue + lamp stance), map, codex, shop, rest, events.
+import { CARD_POOL, PUSAKA_POOL, FOE_POOL, BOSS_POOL, EVENT_POOL, JAMU_POOL, DALANGS, MODES, assertPools } from './data.js';
+import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS } from './engine.js';
+import { makeRng, dailySeed } from './random.js';
+import { puppetSVG, lampSVG, batikStrip, ALIRAN_COLOR, intentIcon, familyInfo } from './render.js';
+import { sfx, startAudio, toggleMute, isMuted, setMood } from './audio.js';
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let stage, S = null, rng = null, selDalang = 'arjuna', selMode = 'campaign', selAsc = 0;
+let screen = 'menu', codexTab = 'cards', codexQ = '', logMsg = '', bannerMsg = '', hoverCard = null;
+const NODE_ICON = { battle: '⚔', elite: '★', shop: '◉', rest: '☾', event: '?', boss: '♛' };
+
+export function init(el) {
+  stage = el; assertPools();
+  const shot = new URLSearchParams(location.search).get('shot');
+  if (shot) return shotScene(shot);
+  render();
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('pointerdown', () => startAudio(), { once: true });
+}
+function frame(inner, act = 0) {
+  stage.innerHTML = `<div class="batik top">${batikStrip(act)}</div><div class="screen">${inner}</div><div class="batik bot">${batikStrip(act)}</div>
+  ${bannerMsg ? `<div class="banner">${esc(bannerMsg)}</div>` : ''}${logMsg ? `<div class="log-line">${esc(logMsg)}</div>` : ''}`;
+}
+function topbar(extra = '') {
+  if (!S) return '';
+  const dal = DALANGS.find((d) => d.id === S.dalangId);
+  return `<div class="topbar"><span class="pill">${esc(dal.name)}</span>
+    <span class="pill">HP <b>${Math.max(0, S.hp)}/${S.maxHp}</b></span>
+    <span class="pill">Gold <b>${S.gold}</b></span>
+    <span class="pill">Deck <b>${S.deck.length}</b></span>
+    <span class="pill">Pusaka <b>${S.pusaka.length}</b></span>
+    <span class="pill">Act <b>${S.act + 1}</b> · Floor <b>${S.floor + 1}/15</b></span>
+    <span class="spacer"></span>${extra}
+    <button class="btn small" data-act="mute">${isMuted() ? 'Sound Off' : 'Sound On'}</button>
+    <button class="btn small" data-act="menu">Menu</button></div>`;
+}
+function bind() {
+  stage.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => act(b.dataset.act, b.dataset.arg)));
+}
+function act(name, arg) {
+  sfx('click');
+  if (name === 'mute') { toggleMute(); render(); }
+  else if (name === 'menu') { screen = 'menu'; S = null; setMood('menu'); render(); }
+  else if (name === 'dalang') { selDalang = arg; render(); }
+  else if (name === 'new') newRun(selMode === 'daily' ? dailySeed() : (Date.now() % 2147483647));
+  else if (name === 'continue') continueRun();
+  else if (name === 'codex') { screen = 'codex'; render(); }
+  else if (name === 'how') { screen = 'how'; render(); }
+  else if (name === 'tab') { codexTab = arg; render(); }
+  else if (name === 'node') enterNode(+arg);
+  else if (name === 'endturn') doEndTurn();
+  else if (name === 'pos') { setLampPosition(S, arg); sfx('lamp'); logMsg = `Lamp ${arg}: echoes ${Math.round(LAMP_POSITIONS[arg].echoMult * 100)}%`; save(); render(); }
+  else if (name === 'reward') pickReward(+arg);
+  else if (name === 'shop-buy') shopBuy(arg);
+  else if (name === 'shop-leave' || name === 'rest-leave' || name === 'event-leave') { advance(); }
+  else if (name === 'rest-heal') { S.hp = Math.min(S.maxHp, S.hp + Math.ceil(S.maxHp * 0.3)); logMsg = 'Rested by the lamp.'; advance(); }
+  else if (name === 'rest-tempa') tempa();
+  else if (name === 'event-choice') eventChoice(+arg);
+  else if (name === 'jamu') useJamu(+arg);
+}
+function newRun(seed) {
+  rng = makeRng(seed);
+  S = createRunState(seed, selDalang, selMode, selAsc);
+  S.floor = 0; S.act = 0; S.nodeId = null; S.jamu = [JAMU_POOL[0], JAMU_POOL[16]];
+  screen = 'map'; logMsg = `Seed ${seed} — choose a room. The boss gate ends the act.`;
+  save(); render();
+}
+function save() { try { localStorage.setItem('dalang-save', JSON.stringify({ S, screen })); } catch {} }
+function continueRun() {
+  try {
+    const raw = localStorage.getItem('dalang-save');
+    if (!raw) { logMsg = 'No saved run.'; render(); return; }
+    const data = JSON.parse(raw); S = data.S; screen = data.screen === 'battle' ? 'battle' : 'map';
+    rng = makeRng(S.seed + S.stats.turnsPlayed * 7919 + S.floor * 104729);
+    render();
+  } catch { logMsg = 'Save unreadable.'; render(); }
+}
+function render() {
+  bannerMsg = '';
+  if (screen === 'menu') return renderMenu();
+  if (screen === 'codex') return renderCodex();
+  if (screen === 'how') return renderHow();
+  if (!S) { screen = 'menu'; return renderMenu(); }
+  if (S.status === 'victory' || S.status === 'gameover') return renderEnd();
+  if (screen === 'battle') return renderBattle();
+  if (screen === 'reward') return renderReward();
+  if (screen === 'shop') return renderShop();
+  if (screen === 'rest') return renderRest();
+  if (screen === 'event') return renderEvent();
+  return renderMap();
+}
+function renderMenu() {
+  setMood('menu');
+  const cards = DALANGS.map((d, i) => `<div class="dalang-card ${selDalang === d.id ? 'sel' : ''}" data-act="dalang" data-arg="${d.id}">
+    ${puppetSVG({ family: i, hero: true, accent: ALIRAN_COLOR[d.aliran] })}
+    <h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
+  frame(`<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
+  <div class="tagline">Every card you play casts a shadow that strikes again next turn. The oil lamp is your energy — move it, and the echoes bend.</div>
+  <div class="dalang-row">${cards}</div>
+  <div class="menu-bar">
+    <select id="mode">${MODES.map((m) => `<option value="${m.id}" ${selMode === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
+    <select id="asc">${Array.from({ length: 10 }, (_, i) => `<option value="${i}" ${selAsc === i ? 'selected' : ''}>Tingkat Lampu ${i}</option>`).join('')}</select>
+    <button class="btn primary" data-act="new">New Run</button>
+    <button class="btn" data-act="continue">Continue</button>
+    <button class="btn" data-act="codex">Codex</button>
+    <button class="btn" data-act="how">How to Play</button>
+    <button class="btn" data-act="mute">${isMuted() ? 'Sound Off' : 'Sound On'}</button>
+  </div>
+  <div class="counts"><span class="pill"><b>384</b> cards · 768 forms</span><span class="pill"><b>160</b> pusaka</span><span class="pill"><b>120</b> foes</span><span class="pill"><b>15</b> three-phase bosses</span><span class="pill"><b>90</b> events</span><span class="pill"><b>180</b> rooms</span></div>
+  <div class="disclosure">An original game built with AI assistance for make.fun. All art and music are generated in code; plays fully offline.</div>`);
+  $('#mode').addEventListener('change', (e) => { selMode = e.target.value; });
+  $('#asc').addEventListener('change', (e) => { selAsc = +e.target.value; });
+  bind();
+}
+function renderHow() {
+  frame(`<div class="panel"><h2>How to Play</h2><div class="help-list">
+  <p><b>Shadow Echo:</b> every card played repeats its effect at the start of next turn. The echo queue (left of the foes) shows exactly what is coming, with projected damage/block.</p>
+  <p><b>Lamp Flicker:</b> energy is lamp oil. Bright turns grant +1 oil and stronger echoes; Dim turns cost 1 oil but weaken enemy intents. The 3-turn forecast is always shown.</p>
+  <p><b>Lamp Position (A/S/D):</b> Dekat = echoes 90%, −1 oil. Tengah = 60%. Jauh = 35%, +1 oil and draw. Your shadow length on the kelir follows the lamp.</p>
+  <p>Click a card (or keys 1–9) to play it on the first living foe; click a foe first to aim. Space ends the turn. Draft cards, buy pusaka and jamu, rest or Tempa-forge upgrades, and cross 3 acts of 15 floors — the boss gate ends each act and the run.</p>
+  <p>Modes: Campaign, Daily Seed, Endless Kelir, Tantangan modifiers, Boss Rush. Ten Tingkat Lampu ascensions raise foe strength.</p></div>
+  <div class="choice-row"><button class="btn primary" data-act="menu">Back</button></div></div>`);
+  bind();
+}
+
+function cardHTML(c, idx = -1) {
+  const playable = !S || c.cost <= S.lampOil;
+  return `<div class="card ${c.rarity} ${playable ? '' : 'unplayable'}" ${idx >= 0 ? `data-card="${idx}"` : ''}>
+    <div class="cost">${c.cost}</div><h4>${esc(c.name)}</h4>
+    <div class="meta" style="color:${ALIRAN_COLOR[c.aliran]}">${esc(c.aliran)} · ${esc(c.type)} · ${esc(c.rarity)}</div>
+    <div class="art">${puppetSVG({ family: c.id.charCodeAt(1) % 8, accent: ALIRAN_COLOR[c.aliran] })}</div>
+    <p>${esc(c.desc)}</p>${idx >= 0 ? `<span class="key">${idx + 1}</span>` : ''}</div>`;
+}
+function foeHTML(f, i) {
+  const intent = f.intents[S.battleTurn % f.intents.length] || { type: 'attack', value: 0 };
+  const pct = Math.max(0, Math.min(100, (f.hp / f.maxHp) * 100));
+  const statuses = (f.statusEffects || []).map((s) => `${s.s} ${s.n}`).join(' · ');
+  return `<div class="foe ${f.boss ? 'boss' : ''} ${f.alive ? 'targetable' : 'dead'}" data-foe="${i}">
+    ${f.alive ? `<div class="intent ${intent.type}">${intentIcon(intent.type)} ${intent.value}<small>${intent.type}${f.boss ? ` · phase ${f.phase || 1}/3` : ''}</small></div>` : ''}
+    ${puppetSVG({ family: f.family ?? (i + 2), flip: true })}
+    <div class="foe-name">${esc(f.name)}</div>
+    <div class="hpbar"><i style="width:${pct}%"></i><span>${Math.max(0, f.hp)}/${f.maxHp}${f.block ? ` · ⛨${f.block}` : ''}</span></div>
+    <div class="status-row">${esc(statuses)}</div></div>`;
+}
+function renderBattle() {
+  const proj = playEchoProjection(S);
+  const fc = S.lampForecast.map((f, i) => `<div class="fc ${f} ${i === 0 ? 'now' : ''}">${f === 'bright' ? '☀ Bright' : '☾ Dim'}<br>${i === 0 ? 'now' : '+' + i}</div>`).join('');
+  const echoes = S.echoQueue.length
+    ? S.echoQueue.map((e) => `<div class="echo-item"><span>${esc(e.name)}</span><b>×${Math.round(LAMP_POSITIONS[S.lampPosition].echoMult * 100)}%</b></div>`).join('')
+    : '<div class="echo-item"><span>No shadows queued</span></div>';
+  const hoverProj = hoverCard ? (() => {
+    const dmg = hoverCard.ops.filter((o) => o.t === 'dmg').reduce((a, o) => a + Math.ceil(o.n * LAMP_POSITIONS[S.lampPosition].echoMult), 0);
+    const blk = hoverCard.ops.filter((o) => o.t === 'blk').reduce((a, o) => a + Math.ceil(o.n * LAMP_POSITIONS[S.lampPosition].echoMult), 0);
+    return `<div class="proj">Hover echo: ⚔${proj.dmg + dmg} ⛨${proj.blk + blk} next turn</div>`;
+  })() : `<div class="proj">Echoes next turn: ⚔${proj.dmg} ⛨${proj.blk}</div>`;
+  const shadowW = { dekat: 340, tengah: 230, jauh: 140 }[S.lampPosition];
+  setMood(S.currentFoes.some((f) => f.boss && f.alive) ? 'boss' : S.lampForecast[0]);
+  frame(`${topbar()}
+  <div class="arena"><div class="kelir-back"></div><div class="floor-line"></div>
+    <div class="lamp-panel">${lampSVG(S.lampForecast[0])}
+      <div class="energy">${S.lampOil}/${S.lampMax}<small>LAMP OIL</small></div>
+      <div><div class="forecast">${fc}</div>
+      <div class="pos-row" style="margin-top:6px">${['dekat', 'tengah', 'jauh'].map((p) => `<button class="pos-btn ${S.lampPosition === p ? 'sel' : ''}" data-act="pos" data-arg="${p}">${p[0].toUpperCase() + p.slice(1)} ${Math.round(LAMP_POSITIONS[p].echoMult * 100)}%</button>`).join('')}</div></div>
+    </div>
+    <div class="hero-shadow" style="width:${shadowW}px"></div>
+    <div class="hero-wrap">${puppetSVG({ hero: true, family: 0 })}
+      <div class="hpbar"><i style="width:${(S.hp / S.maxHp) * 100}%"></i><span>${Math.max(0, S.hp)}/${S.maxHp}${S.block ? ` · ⛨${S.block}` : ''}</span></div>
+      <div class="foe-name">${esc(DALANGS.find((d) => d.id === S.dalangId).name)} · Turn ${S.battleTurn}</div></div>
+    <div class="echo-queue"><h4>SHADOW ECHO QUEUE</h4>${echoes}${hoverProj}</div>
+    <div class="foes">${S.currentFoes.map(foeHTML).join('')}</div>
+  </div>
+  <div class="battle-bar">
+    <div class="piles"><span>Draw ${S.drawPile.length}</span><span>Discard ${S.discardPile.length}</span><span>Exhaust ${S.exhaustPile.length}</span>
+    <span>${S.jamu.map((j, i) => `<button class="btn small" data-act="jamu" data-arg="${i}" title="${esc(j.desc)}">${esc(j.name)}</button>`).join(' ')}</span></div>
+    <button class="btn primary" data-act="endturn" style="font-size:20px;padding:14px 34px">End Turn ⏎</button>
+  </div>
+  <div class="hand">${S.hand.map((c, i) => cardHTML(c, i)).join('') || '<p style="font-size:18px">Hand empty — end the turn and let the shadows strike.</p>'}</div>`, S.act);
+  bind();
+  stage.querySelectorAll('[data-card]').forEach((el) => {
+    el.addEventListener('click', () => playFromHand(+el.dataset.card));
+    el.addEventListener('mouseenter', () => { hoverCard = S.hand[+el.dataset.card]; renderBattle(); });
+  });
+  stage.querySelectorAll('[data-foe]').forEach((el) => el.addEventListener('click', () => { S.aim = +el.dataset.foe; logMsg = `Aiming at ${S.currentFoes[S.aim].name}`; renderBattle(); }));
+}
+function playFromHand(i) {
+  const card = S.hand[i]; if (!card) return;
+  const before = S.currentFoes.map((f) => f.hp);
+  const res = playCard(S, rng, i, S.aim ?? 0);
+  if (!res.ok) { logMsg = 'Not enough lamp oil.'; renderBattle(); return; }
+  sfx(card.type === 'attack' ? 'hit' : 'card');
+  logMsg = `${card.name} — its shadow echoes next turn.`;
+  hoverCard = null; save();
+  if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) { finishBattle(); return; }
+  renderBattle();
+  S.currentFoes.forEach((f, fi) => { const lost = before[fi] - f.hp; if (lost > 0) floatDmg(fi, lost); });
+}
+function floatDmg(foeIdx, n) {
+  const el = stage.querySelectorAll('.foe')[foeIdx]; if (!el) return;
+  el.classList.add('shake');
+  const d = document.createElement('div'); d.className = 'dmg-float'; d.textContent = `-${n}`;
+  d.style.left = '60px'; d.style.top = '40px'; el.appendChild(d);
+  setTimeout(() => d.remove(), 1000);
+}
+function doEndTurn() {
+  const echoCount = S.echoQueue.length;
+  endTurn(S, rng);
+  if (echoCount) sfx('echo');
+  save();
+  if (S.status === 'gameover') { sfx('lose'); render(); return; }
+  if (S.status === 'reward') { finishBattle(true); return; }
+  logMsg = echoCount ? 'Shadows struck at dawn of the turn.' : '';
+  renderBattle();
+}
+function finishBattle(fromEnd = false) {
+  if (!fromEnd) {
+    S.status = 'reward'; S.stats.battlesWon++;
+    const pool = CARD_POOL.filter((c) => !c.upgraded);
+    S.rewardChoices = [...rng.shuffle(pool).slice(0, 3), { id: 'skip', name: 'Skip', type: 'skip' }];
+  }
+  S.gold += 18 + S.act * 6; S.hp = Math.min(S.maxHp, S.hp + 12); sfx('coin');
+  screen = 'reward'; save(); render();
+}
+function renderReward() {
+  const choices = (S.rewardChoices || []).filter((c) => c.id !== 'skip');
+  frame(`${topbar()}<div class="panel" style="max-width:900px"><h2>Victory — Draft a Card</h2>
+  <p>The kelir dims. Choose one puppet for your deck, or skip for +15 gold.</p>
+  <div class="choice-row">${choices.map((c, i) => `<div data-reward="${i}" style="cursor:pointer">${cardHTML(c)}</div>`).join('')}</div>
+  <div class="choice-row"><button class="btn" data-act="reward" data-arg="3">Skip (+15 gold)</button></div></div>`, S.act);
+  bind();
+  stage.querySelectorAll('[data-reward]').forEach((el) => el.addEventListener('click', () => pickReward(+el.dataset.reward)));
+}
+function pickReward(i) {
+  const pick = (S.rewardChoices || [])[i];
+  if (pick && pick.id !== 'skip') { S.deck.push(pick.id); logMsg = `${pick.name} joins the deck (${S.deck.length} cards).`; }
+  else { S.gold += 15; logMsg = 'Skipped the draft.'; }
+  S.rewardChoices = null; advance();
+}
+
+function actNodes() { return S.map.filter((n) => n.act === S.act); }
+function availableNodes() {
+  const nodes = actNodes();
+  if (!S.nodeId) return nodes.filter((n) => n.floor === 0);
+  const cur = nodes.find((n) => n.id === S.nodeId);
+  if (!cur) return nodes.filter((n) => n.floor === 0);
+  return nodes.filter((n) => cur.links.includes(n.id));
+}
+function renderMap() {
+  setMood('menu');
+  const nodes = actNodes(), avail = new Set(availableNodes().map((n) => n.id));
+  const pos = (n) => ({ x: 90 + n.floor * 76, y: 92 + n.pos * 118 + (n.floor % 2) * 26 });
+  let lines = '';
+  for (const n of nodes) for (const lid of n.links) {
+    const t = nodes.find((x) => x.id === lid); if (!t) continue;
+    const a = pos(n), b = pos(t);
+    lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${avail.has(lid) ? '#2f7d6b' : '#7a4a1e55'}" stroke-width="${avail.has(lid) ? 3.4 : 1.8}"/>`;
+  }
+  const nodeHTML = nodes.map((n) => {
+    const p = pos(n), idx = S.map.indexOf(n);
+    const cls = n.visited ? 'done' : avail.has(n.id) ? 'avail' : '';
+    return `<div class="map-node ${cls} ${n.type === 'boss' ? 'boss' : ''}" style="left:${p.x}px;top:${p.y}px" ${avail.has(n.id) ? `data-act="node" data-arg="${idx}"` : ''} title="${n.type}">${NODE_ICON[n.type]}</div>`;
+  }).join('');
+  frame(`${topbar(`<span class="pill">180 rooms · Act ${S.act + 1} of 3</span>`)}
+  <h2 style="text-align:center;font-size:30px;margin-top:4px">Kelir Map — Act ${S.act + 1}: ${['The Village Screen', 'The River of Shadows', 'The Last Lamp'][S.act]}</h2>
+  <div class="map-wrap"><svg class="map-svg" viewBox="0 0 1192 520" preserveAspectRatio="none">${lines}</svg>${nodeHTML}
+  <div style="position:absolute;right:18px;top:12px;font-size:15px;font-weight:bold">⚔ battle · ★ elite · ◉ shop · ☾ rest · ? event · ♛ boss gate</div></div>`, S.act);
+  bind();
+}
+function enterNode(idx) {
+  const node = S.map[idx]; if (!node) return;
+  node.visited = true; S.nodeId = node.id; S.floor = node.floor; S.aim = 0;
+  if (node.type === 'shop') { screen = 'shop'; makeShop(); }
+  else if (node.type === 'rest') screen = 'rest';
+  else if (node.type === 'event') { screen = 'event'; S.currentEvent = EVENT_POOL[rng.int(0, EVENT_POOL.length - 1)]; }
+  else {
+    let foeIds;
+    if (node.type === 'boss') { foeIds = [node.bossId]; sfx('gong'); bannerMsg = 'BOSS GATE'; }
+    else {
+      const pool = FOE_POOL.filter((f) => f.act === S.act && (node.type === 'elite' ? f.elite : !f.elite));
+      const count = node.type === 'elite' ? 1 : (S.floor > 6 ? 3 : 2);
+      foeIds = Array.from({ length: count }, () => pool[rng.int(0, pool.length - 1)].id);
+    }
+    initBattle(S, rng, foeIds, node.type === 'boss');
+    // ascension + act scaling
+    const scale = 1 + S.ascension * 0.06 + S.act * 0.12;
+    S.currentFoes.forEach((f) => { f.maxHp = Math.ceil(f.maxHp * scale); f.hp = f.maxHp; });
+    screen = 'battle'; logMsg = node.type === 'boss' ? 'The boss gate closes behind you.' : 'Shadows gather on the kelir.';
+  }
+  save(); render();
+}
+function advance() {
+  const cur = S.map.find((n) => n.id === S.nodeId);
+  if (cur && cur.type === 'boss') {
+    if (S.act >= 2 || S.mode === 'bossrush') { S.status = 'victory'; S.result = 'win'; sfx('win'); }
+    else { S.act++; S.floor = 0; S.nodeId = null; S.hp = Math.min(S.maxHp, S.hp + 20); logMsg = `Act ${S.act + 1} begins.`; }
+  }
+  if (S.mode === 'endless' && S.status === 'victory') { S.status = 'map'; S.act = 0; S.nodeId = null; }
+  screen = 'map'; save(); render();
+}
+function makeShop() {
+  const cards = rng.shuffle(CARD_POOL.filter((c) => !c.upgraded)).slice(0, 4);
+  S.shop = {
+    cards: cards.map((c) => ({ kind: 'card', id: c.id, name: c.name, desc: c.desc, price: 45 + c.cost * 15 })),
+    pusaka: rng.shuffle(PUSAKA_POOL).slice(0, 2).map((p) => ({ kind: 'pusaka', id: p.id, name: p.name, desc: p.desc, price: 90 })),
+    jamu: rng.shuffle(JAMU_POOL).slice(0, 2).map((j) => ({ kind: 'jamu', id: j.id, name: j.name, desc: j.desc, price: 35 })),
+  };
+}
+function renderShop() {
+  const items = [...S.shop.cards, ...S.shop.pusaka, ...S.shop.jamu];
+  frame(`${topbar()}<div class="panel" style="max-width:980px"><h2>Pasar Bayangan — Shadow Market</h2>
+  <p>Gold ${S.gold}. Cards, pusaka relics and jamu tonics, carved fresh tonight.</p>
+  <div class="shop-grid">${items.map((it, i) => `<div class="mini"><h4>${esc(it.name)}</h4><p>${esc(it.desc)}</p>
+    <button class="btn small" data-act="shop-buy" data-arg="${i}" ${S.gold < it.price || it.sold ? 'disabled' : ''}>${it.sold ? 'Sold' : `Buy ${it.price}g`}</button></div>`).join('')}</div>
+  <div class="choice-row"><button class="btn primary" data-act="shop-leave">Leave Market</button></div></div>`, S.act);
+  bind();
+}
+function shopBuy(i) {
+  const items = [...S.shop.cards, ...S.shop.pusaka, ...S.shop.jamu];
+  const it = items[+i]; if (!it || it.sold || S.gold < it.price) return;
+  S.gold -= it.price; it.sold = true; sfx('coin');
+  if (it.kind === 'card') S.deck.push(it.id);
+  else if (it.kind === 'pusaka') S.pusaka.push(it.id);
+  else S.jamu.push(JAMU_POOL.find((j) => j.id === it.id));
+  logMsg = `Bought ${it.name}.`; save(); renderShop();
+}
+function renderRest() {
+  frame(`${topbar()}<div class="panel"><h2>Rest by the Lamp</h2>
+  <p>The dalang trims the wick. Heal ${Math.ceil(S.maxHp * 0.3)} HP, or Tempa-forge one card into its stronger form (768 forms in the pool).</p>
+  <div class="choice-row"><button class="btn primary" data-act="rest-heal">Rest & Heal</button>
+  <button class="btn" data-act="rest-tempa">Tempa Upgrade</button>
+  <button class="btn" data-act="rest-leave">Move On</button></div></div>`, S.act);
+  bind();
+}
+function tempa() {
+  const idx = S.deck.findIndex((id) => { const c = CARD_POOL.find((x) => x.id === id); return c && !c.upgraded; });
+  if (idx < 0) { logMsg = 'Every card already forged.'; renderRest(); return; }
+  const base = CARD_POOL.find((c) => c.id === S.deck[idx]);
+  const up = CARD_POOL.find((c) => c.upgraded && c.name.startsWith(base.name));
+  if (up) { S.deck[idx] = up.id; logMsg = `Tempa: ${base.name} → ${up.name}`; }
+  else logMsg = 'The forge finds no stronger form.';
+  advance();
+}
+function renderEvent() {
+  const ev = S.currentEvent || EVENT_POOL[0];
+  frame(`${topbar()}<div class="panel"><h2>${esc(ev.title)}</h2><p>${esc(ev.body)}</p>
+  <p style="margin-top:10px">Cost: ${ev.cost.hp || 0} HP, ${ev.cost.gold || 0} gold · Reward: ${esc(JSON.stringify(ev.reward))}</p>
+  <div class="choice-row"><button class="btn primary" data-act="event-choice" data-arg="0">Accept the tale</button>
+  <button class="btn" data-act="event-choice" data-arg="1">Walk past the screen</button></div></div>`, S.act);
+  bind();
+}
+function eventChoice(i) {
+  const ev = S.currentEvent;
+  if (i === 0 && ev) {
+    S.hp = Math.max(1, S.hp - (ev.cost.hp || 0)); S.gold = Math.max(0, S.gold - (ev.cost.gold || 0));
+    if (ev.reward.heal) S.hp = Math.min(S.maxHp, S.hp + ev.reward.heal);
+    if (ev.reward.gold) S.gold += ev.reward.gold;
+    if (ev.reward.card) S.deck.push(CARD_POOL[rng.int(0, 383)].id);
+    logMsg = 'The tale leaves its mark.';
+  } else logMsg = 'You walk past.';
+  advance();
+}
+function useJamu(i) {
+  const j = S.jamu[i]; if (!j) return;
+  S.jamu.splice(i, 1);
+  if (j.effect === 'heal') S.hp = Math.min(S.maxHp, S.hp + 6 * j.tier);
+  else if (j.effect === 'block') S.block = (S.block || 0) + 5 * j.tier;
+  else if (j.effect === 'energy') S.lampOil = Math.min(S.lampMax + 1, S.lampOil + j.tier);
+  else S.hp = Math.min(S.maxHp, S.hp + 3 * j.tier);
+  logMsg = `Drank ${j.name}.`; sfx('card'); save(); renderBattle();
+}
+function renderEnd() {
+  const win = S.status === 'victory';
+  frame(`<div class="panel" style="margin-top:70px"><h2>${win ? '☀ The Last Shadow Dances' : '☾ The Lamp Goes Out'}</h2>
+  <p>${win ? 'Three acts crossed, the final boss gate behind you. The kelir glows.' : 'The shadows fold the screen. The dalang will light the lamp again.'}</p>
+  <div class="stats-grid">
+    <span>Battles won</span><b>${S.stats.battlesWon}</b>
+    <span>Cards played</span><b>${S.stats.cardsPlayed}</b>
+    <span>Damage dealt</span><b>${S.stats.damageDealt}</b>
+    <span>Damage taken</span><b>${S.stats.damageTaken}</b>
+    <span>Deck size</span><b>${S.deck.length}</b>
+    <span>Seed</span><b>${S.seed}</b>
+  </div>
+  <div class="choice-row"><button class="btn primary" data-act="menu">Back to Menu</button></div></div>`, S.act);
+  localStorage.removeItem('dalang-save'); bind();
+}
+function renderCodex() {
+  const tabs = [['cards', 'Cards 384'], ['pusaka', 'Pusaka 160'], ['foes', 'Foes 120'], ['bosses', 'Bosses 15'], ['events', 'Events 90'], ['jamu', 'Jamu 48']];
+  let items = '';
+  const q = codexQ.toLowerCase();
+  if (codexTab === 'cards') {
+    const list = CARD_POOL.filter((c) => !c.upgraded && c.name.toLowerCase().includes(q)).slice(0, 60);
+    items = list.map((c) => cardHTML(c)).join('');
+  } else if (codexTab === 'pusaka') items = PUSAKA_POOL.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 60).map((p) => `<div class="mini"><h4>${esc(p.name)}</h4><p>${esc(p.bahan)} · ${esc(p.trigger)}</p><p>${esc(p.desc)}</p></div>`).join('');
+  else if (codexTab === 'foes') items = FOE_POOL.filter((f) => f.name.toLowerCase().includes(q)).slice(0, 60).map((f) => `<div class="mini">${puppetSVG({ family: f.family })}<h4>${esc(f.name)}</h4><p>${familyInfo(f.family).name} · ${f.maxHp} HP${f.elite ? ' · ELITE' : ''}</p></div>`).join('');
+  else if (codexTab === 'bosses') items = BOSS_POOL.map((b) => `<div class="mini">${puppetSVG({ family: 6 })}<h4>${esc(b.name)}</h4><p>Act ${b.act + 1} · ${b.maxHp} HP · 3 phases</p></div>`).join('');
+  else if (codexTab === 'events') items = EVENT_POOL.slice(0, 60).map((e) => `<div class="mini"><h4>${esc(e.title)}</h4><p>${esc(e.body)}</p></div>`).join('');
+  else items = JAMU_POOL.map((j) => `<div class="mini"><h4>${esc(j.name)}</h4><p>${esc(j.desc)}</p></div>`).join('');
+  frame(`<div class="topbar"><span style="font-size:26px">Codex of the Kelir</span><span class="spacer"></span>
+    <input type="search" id="codex-q" placeholder="Search…" value="${esc(codexQ)}">
+    <button class="btn small" data-act="menu">Back</button></div>
+  <div class="counts"><span class="pill"><b>384</b> cards (768 forms)</span><span class="pill"><b>160</b> pusaka</span><span class="pill"><b>120</b> foes</span><span class="pill"><b>15</b> bosses</span><span class="pill"><b>90</b> events</span><span class="pill"><b>48</b> jamu</span><span class="pill"><b>5</b> dalangs</span><span class="pill"><b>180</b> rooms</span></div>
+  <div class="tabs">${tabs.map(([id, label]) => `<button class="btn small ${codexTab === id ? 'primary' : ''}" data-act="tab" data-arg="${id}">${label}</button>`).join('')}</div>
+  <div class="grid">${items}</div>`);
+  bind();
+  const input = $('#codex-q');
+  input.addEventListener('input', () => { codexQ = input.value; renderCodex(); const el = $('#codex-q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); });
+}
+function onKey(e) {
+  if (screen === 'battle' && S) {
+    if (e.key >= '1' && e.key <= '9') playFromHand(+e.key - 1);
+    else if (e.key === ' ' || e.key === 'Enter' || e.key.toLowerCase() === 'e') { e.preventDefault(); doEndTurn(); }
+    else if (e.key.toLowerCase() === 'a') act('pos', 'dekat');
+    else if (e.key.toLowerCase() === 's') act('pos', 'tengah');
+    else if (e.key.toLowerCase() === 'd') act('pos', 'jauh');
+  }
+  if (e.key.toLowerCase() === 'm') act('mute');
+  if (e.key === 'Escape') act('menu');
+}
+// Deterministic screenshot scenes (?shot=menu|battle|map|codex)
+function shotScene(shot) {
+  document.addEventListener('keydown', onKey);
+  if (shot === 'codex') { screen = 'codex'; renderCodex(); return; }
+  if (shot === 'menu') { screen = 'menu'; renderMenu(); return; }
+  rng = makeRng(20261213);
+  S = createRunState(20261213, 'kresna', 'campaign', 0);
+  S.jamu = [JAMU_POOL[0], JAMU_POOL[20]];
+  S.pusaka = ['p0', 'p40', 'p80'];
+  if (shot === 'map') {
+    S.act = 0; S.floor = 6;
+    S.map.forEach((n) => { if (n.act === 0 && n.floor < 6 && n.pos === 1) n.visited = true; });
+    const cur = S.map.find((n) => n.act === 0 && n.floor === 5 && n.pos === 1);
+    cur.visited = true; S.nodeId = cur.id;
+    screen = 'map'; renderMap(); return;
+  }
+  // battle: mid-fight, echo queue filled, lamp forecast visible
+  const foes = FOE_POOL.filter((f) => f.act === 1 && !f.elite).slice(0, 2).map((f) => f.id);
+  const elite = FOE_POOL.find((f) => f.act === 1 && f.elite);
+  initBattle(S, rng, [...foes, elite.id], false);
+  S.act = 1; S.floor = 8; S.battleTurn = 3; S.hp = 54; S.block = 9; S.lampOil = 3;
+  S.lampForecast = ['bright', 'dim', 'bright']; S.lampPosition = 'dekat';
+  S.currentFoes[0].hp = Math.ceil(S.currentFoes[0].maxHp * 0.55);
+  S.currentFoes[0].statusEffects = [{ s: 'burn', n: 3 }];
+  S.echoQueue = [
+    { name: S.hand[0]?.name || 'Menikam Bayangan', ops: [{ t: 'dmg', n: 9 }], strength: 1 },
+    { name: 'Perisai Kelir', ops: [{ t: 'blk', n: 8 }], strength: 1 },
+    { name: 'Sabet Api', ops: [{ t: 'dmg', n: 6 }, { t: 'st', s: 'burn', n: 2 }], strength: 1 },
+  ];
+  hoverCard = S.hand[0] || null;
+  screen = 'battle'; renderBattle();
+}

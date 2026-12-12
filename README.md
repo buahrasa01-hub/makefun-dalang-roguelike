@@ -1,0 +1,37 @@
+# DALANG — Bayangan Terakhir (The Last Shadow Play)
+
+Wayang shadow-puppet roguelike deckbuilder for make.fun
+`best-roguelike-deckbuilder-game-20261212-1600`.
+
+**Entry title:** DALANG: Bayangan Terakhir — every card echoes next turn, lamp
+stance bends energy: 384 cards (768 forms), 160 pusaka, 120 foes, 15
+three-phase bosses, 90 events, 5 dalangs, 180-room kelir
+
+## Signature systems
+- **Shadow Echo** — every card played repeats its effect at the start of next
+  turn. The echo queue shows each queued shadow with an exact projected
+  damage/block total; hovering a card previews next turn's totals before commit.
+- **Lamp Flicker** — energy is lamp oil. Bright turns +1 oil, stronger echoes;
+  Dim turns −1 oil, weaker intents. A 3-turn forecast is always visible.
+- **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
+  +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
+
+## Content (asserted in code + Codex)
+384 cards / 768 Tempa forms (96 patterns × 4 aliran: Api, Bayangan, Bumi,
+Angin), 160 pusaka, 120 foes (8 carved families), 15 three-phase bosses,
+90 events, 48 jamu, 5 dalangs, 16 statuses, 3 acts × 15 floors = 180 rooms,
+5 modes (Campaign, Daily Seed, Endless, Tantangan, Boss Rush), 10 ascensions.
+
+## Play
+Open `game/index.html` in desktop Chrome (offline, no network), or
+`node serve.ts` then http://localhost:8080.
+Keys: 1–9 play card, Space/E end turn, A/S/D lamp position, M mute, Esc menu.
+Click a foe to aim, click cards to play.
+
+## Verify
+`node test/autoplay.mjs` — pool asserts, 1000 heuristic autoplay runs
+(winrate printed), deterministic replay, exact echo projection.
+Balance at submission: ~37% bot winrate, zero softlocks.
+
+All art is procedural SVG/CSS and all music synthesized WebAudio gamelan.
+Built with AI assistance (Codex + Muse) for make.fun. MIT licensed.

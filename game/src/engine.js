@@ -1,0 +1,305 @@
+import { CARD_POOL, FOE_POOL, BOSS_POOL, STATUSES, STATUS_IDS, ALIRAN_IDS, DALANGS, ops, buildMap } from './data.js';
+import { makeRng } from './random.js';
+
+export const LAMP_POSITIONS = { dekat: { echoMult: 0.9, energyMod: -1 }, tengah: { echoMult: 0.6, energyMod: 0 }, jauh: { echoMult: 0.35, energyMod: 1 } };
+export const MODES = ['campaign', 'daily', 'endless', 'tantangan', 'bossrush'];
+
+export function createRunState(seed, dalangId, mode, ascension) {
+  const dal = DALANGS.find((d) => d.id === dalangId) || DALANGS[0];
+  const rng = makeRng(seed);
+  return {
+    seed, mode, ascension, dalangId,
+    hp: dal.hp, maxHp: dal.hp, gold: 99,
+    lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
+    lampPosition: 'tengah', muted: false,
+    act: 0, floor: 0, roomIndex: 0,
+    deck: dal.deckIds.slice(),
+    hand: [], drawPile: [], discardPile: [], exhaustPile: [],
+    echoQueue: [],
+    pusaka: [], jamu: [],
+    map: buildMap(rng),
+    status: 'map', result: null, currentFoes: [], battleTurn: 0,
+    stats: { battlesWon: 0, cardsPlayed: 0, turnsPlayed: 0, damageDealt: 0, damageTaken: 0, goldSpent: 0 },
+  };
+}
+
+export function applyOps(state, opsList, rng, targetIdx) {
+  const log = [];
+  for (const op of opsList) {
+    if (op.t === 'dmg') {
+      const foe = state.currentFoes[targetIdx];
+      if (!foe || !foe.alive) continue;
+      const dmg = Math.max(0, op.n + (state.str || 0));
+      foe.hp -= dmg;
+      state.stats.damageDealt += dmg;
+      log.push(`dmg ${dmg} to foe ${targetIdx}`);
+      if (foe.hp <= 0) { foe.alive = false; log.push('foe dead'); }
+    } else if (op.t === 'aoe') {
+      for (const foe of state.currentFoes) {
+        if (!foe.alive) continue;
+        const d = Math.max(0, op.n);
+        foe.hp -= d;
+        state.stats.damageDealt += d;
+        if (foe.hp <= 0) { foe.alive = false; }
+      }
+      log.push(`aoe ${op.n}`);
+    } else if (op.t === 'multi') {
+      const foe = state.currentFoes[targetIdx];
+      if (!foe || !foe.alive) continue;
+      for (let h = 0; h < op.h; h++) {
+        const d = Math.max(0, op.n);
+        foe.hp -= d;
+        state.stats.damageDealt += d;
+      }
+      log.push(`multi ${op.h}x${op.n}`);
+    } else if (op.t === 'blk') {
+      state.block = (state.block || 0) + op.n;
+      log.push(`blk ${op.n}`);
+    } else if (op.t === 'heal') {
+      state.hp = Math.min(state.maxHp, state.hp + op.n);
+      log.push(`heal ${op.n}`);
+    } else if (op.t === 'drw') {
+      for (let i = 0; i < op.n; i++) drawCard(state, rng);
+      log.push(`draw ${op.n}`);
+    } else if (op.t === 'enr') {
+      state.lampOil = Math.min(state.lampMax, state.lampOil + op.n);
+      log.push(`energy ${op.n}`);
+    } else if (op.t === 'st') {
+      const foe = state.currentFoes[targetIdx];
+      if (!foe || !foe.alive) continue;
+      foe.statusEffects.push({ s: op.s, n: op.n });
+      log.push(`st ${op.s} ${op.n}`);
+    } else if (op.t === 'exh') {
+      log.push('exhaust');
+    } else if (op.t === 'echo') {
+      state.echoStrength = (state.echoStrength || 0) + op.n;
+      log.push(`echo +${op.n}`);
+    }
+  }
+  return log;
+}
+
+export function drawCard(state, rng) {
+  if (state.drawPile.length === 0 && state.discardPile.length > 0) {
+    state.drawPile = rng.shuffle(state.discardPile); state.discardPile = [];
+    state.stats.turnsPlayed++; // count shuffle
+  }
+  if (state.drawPile.length === 0) return null;
+  const card = state.drawPile.pop();
+  state.hand.push(card);
+  return card;
+}
+
+export function initBattle(state, rng, foeIds, boss) {
+  state.currentFoes = (foeIds || []).map((id) => {
+    const src = (BOSS_POOL.find((b) => b.id === id) || FOE_POOL.find((f) => f.id === id));
+    if (!src) return null;
+    return { ...src, hp: src.hp, maxHp: src.maxHp, block: 0, statusEffects: [], alive: true, intents: (src.intents || []).map((i) => ({ ...i })), phase: 1 };
+  }).filter(Boolean);
+  state.battleTurn = 0;
+  state.block = 0;
+  state.echoQueue = [];
+  state.echoStrength = 0;
+  state.hand = [];
+  state.drawPile = state.deck.map((id) => CARD_POOL.find((c) => c.id === id) || { id, name: id, cost: 1, type: 'attack', desc: '', ops: [], rarity: 'common', aliran: 'api' }).filter(Boolean);
+  state.discardPile = [];
+  state.exhaustPile = [];
+  state.lampOil = state.lampMax;
+  state.status = 'battle';
+  startTurn(state, rng);
+}
+
+export function startTurn(state, rng) {
+  state.battleTurn++;
+  state.lampMax = 3;
+  const fg = state.lampForecast[0];
+  const posMod = LAMP_POSITIONS[state.lampPosition].energyMod;
+  let lampMod = 0;
+  if (fg === 'bright') lampMod = 1;
+  else if (fg === 'dim') lampMod = -1;
+  state.lampOil = Math.min(state.lampMax, 3 + lampMod + posMod);
+  drawCards(state, rng, 5);
+  playEchoes(state, rng);
+  state.block = 0;
+  // status tick on player
+  (state.statusEffects || []).forEach((se) => {
+    if (se.s === 'regen') state.hp = Math.min(state.maxHp, state.hp + se.n);
+    if (se.s === 'burn') state.hp = Math.max(0, state.hp - se.n);
+  });
+}
+
+export function drawCards(state, rng, n) {
+  for (let i = 0; i < n; i++) drawCard(state, rng);
+}
+
+export function playEchoes(state, rng) {
+  const queue = state.echoQueue.slice();
+  state.echoQueue = [];
+  for (const entry of queue) {
+    const strength = entry.strength || 1;
+    const effective = strength * LAMP_POSITIONS[state.lampPosition].echoMult;
+    if (effective < 0.1) continue;
+    const target = state.currentFoes.findIndex((f) => f.alive);
+    for (const op of entry.ops) {
+      if (op.t === 'dmg' || op.t === 'multi' || op.t === 'aoe') {
+        const scaled = { ...op, n: Math.ceil((op.n || 0) * effective) };
+        applyOps(state, [scaled], rng, target);
+      } else {
+        applyOps(state, [op], rng, target);
+      }
+    }
+  }
+}
+
+export function playEchoProjection(state) {
+  let dmg = 0, blk = 0;
+  const eff = LAMP_POSITIONS[state.lampPosition].echoMult;
+  for (const entry of state.echoQueue) {
+    const e = (entry.strength || 1) * eff;
+    for (const op of entry.ops) {
+      if (op.t === 'dmg') dmg += Math.ceil(op.n * e);
+      if (op.t === 'multi') dmg += Math.ceil(op.h * op.n * e);
+      if (op.t === 'aoe') dmg += Math.ceil((op.n || 0) * e) * Math.max(1, state.currentFoes.filter((f) => f.alive).length);
+      if (op.t === 'blk') blk += Math.ceil(op.n * e);
+    }
+  }
+  return { dmg, blk };
+}
+
+export function canPlay(state, card) {
+  return card.cost <= state.lampOil;
+}
+
+export function playCard(state, rng, handIdx, targetIdx) {
+  const card = state.hand[handIdx];
+  if (!card) return { ok: false, reason: 'not found' };
+  if (!canPlay(state, card)) return { ok: false, reason: 'no energy' };
+  state.lampOil -= card.cost;
+  state.hand.splice(handIdx, 1);
+  state.discardPile.push(card);
+  let target = targetIdx;
+  if (!state.currentFoes[target] || !state.currentFoes[target].alive) {
+    target = state.currentFoes.findIndex((f) => f.alive);
+  }
+  queueEcho(state, card);
+  applyOps(state, card.ops, rng, target);
+  state.stats.cardsPlayed++;
+  state.block = state.block || 0;
+  return { ok: true };
+}
+
+export function endTurn(state, rng) {
+  state.discardPile.push(...state.hand);
+  state.hand = [];
+  // foe intents act
+  for (const foe of state.currentFoes) {
+    if (!foe.alive) continue;
+    if (foe.block > 0) foe.block = 0;
+    const intent = foe.intents[state.battleTurn % foe.intents.length];
+    if (!intent) continue;
+    if (intent.type === 'attack') {
+      const dmg = Math.max(0, intent.value - (state.block || 0));
+      state.hp = Math.max(0, state.hp - dmg);
+      state.stats.damageTaken += dmg;
+      if (state.block > 0) state.block = Math.max(0, state.block - intent.value);
+    } else if (intent.type === 'defend') {
+      foe.block += intent.value;
+    } else if (intent.type === 'buff') {
+      foe.str = (foe.str || 0) + Math.floor(intent.value / 3);
+    } else if (intent.type === 'debuff') {
+      state.statusEffects = state.statusEffects || [];
+      state.statusEffects.push({ s: 'vuln', n: 1 });
+    } else if (intent.type === 'aoe') {
+      const dmg = Math.max(0, intent.value - (state.block || 0));
+      state.hp = Math.max(0, state.hp - dmg);
+      state.stats.damageTaken += dmg;
+    }
+    // boss phase transitions
+    if (foe.boss) {
+      const hpPct = foe.hp / foe.maxHp;
+      if (hpPct <= 0.33 && foe.phase < 3) { foe.phase = 3; foe.intents = [{ type: 'aoe', value: Math.ceil(intent.value * 1.5) }, { type: 'attack', value: Math.ceil(intent.value * 1.2) }]; }
+      else if (hpPct <= 0.66 && foe.phase < 2) { foe.phase = 2; foe.intents = [{ type: 'attack', value: Math.ceil(intent.value * 1.3) }, { type: 'defend', value: Math.ceil(intent.value * 0.8) }]; }
+    }
+  }
+  // status tick on player
+  (state.statusEffects || []).forEach((se) => {
+    if (se.s === 'regen') state.hp = Math.min(state.maxHp, state.hp + se.n);
+    if (se.s === 'burn') state.hp = Math.max(0, state.hp - se.n);
+    if (se.s === 'poison') state.hp = Math.max(0, state.hp - se.n);
+  });
+  // foe status tick
+  for (const foe of state.currentFoes) {
+    if (!foe.alive) continue;
+    (foe.statusEffects || []).forEach((se) => {
+      if (se.s === 'burn') foe.hp = Math.max(0, foe.hp - se.n);
+      if (se.s === 'poison') foe.hp = Math.max(0, foe.hp - se.n);
+      if (se.s === 'vuln') { /* vuln reduces damage dealt next turn */ }
+    });
+  }
+  if (state.hp <= 0) { state.status = 'gameover'; state.result = 'defeat'; return; }
+  const foesAlive = state.currentFoes.filter((f) => f.alive && f.hp > 0);
+  if (foesAlive.length === 0) {
+    state.status = 'reward'; state.stats.battlesWon++;
+    prepareRewards(state, rng);
+  } else {
+    state.lampForecast.shift();
+    state.lampForecast.push(rng.next() > 0.5 ? 'bright' : 'dim');
+    startTurn(state, rng);
+  }
+}
+
+export function prepareRewards(state, rng) {
+  const pool = CARD_POOL.filter((c) => !c.upgraded);
+  state.rewardChoices = [];
+  const shuffled = rng.shuffle(pool);
+  for (let i = 0; i < 3 && i < shuffled.length; i++) state.rewardChoices.push(shuffled[i]);
+  state.rewardChoices.push({ id: 'skip', name: 'Skip', type: 'skip' });
+}
+
+export function selectReward(state, rng, index) {
+  const choices = state.rewardChoices || [];
+  const pick = choices[index];
+  if (pick && pick.id !== 'skip') { state.deck.push(pick.id); }
+  state.rewardChoices = null;
+  if (state.mode === 'bossrush') {
+    state.floor++;
+    if (state.floor >= 5) { state.status = 'victory'; state.result = 'win'; }
+    else advanceRoom(state, rng);
+  } else {
+    advanceRoom(state, rng);
+  }
+}
+
+function advanceRoom(state, rng) {
+  state.roomIndex++;
+  if (state.roomIndex >= state.map.length) {
+    state.act++;
+    state.roomIndex = 0;
+    if (state.act > 3) { state.status = 'victory'; state.result = 'win'; }
+    else state.map = buildMap(rng);
+  }
+  state.status = 'map';
+}
+
+export function setLampPosition(state, pos) {
+  if (!LAMP_POSITIONS[pos]) return;
+  state.lampPosition = pos;
+}
+
+export function changeLampForecast(state, forecast) {
+  if (Array.isArray(forecast) && forecast.length === 3) state.lampForecast = forecast.slice();
+}
+
+export function queueEcho(state, card) {
+  state.echoQueue.push({ name: card.name, ops: card.ops, strength: (state.echoStrength || 0) + 1 });
+}
+
+export function playPusaka(state, rng, pusakaId) {
+  // pusaka effects handled via triggers in data; simple queue for now
+  const src = CARD_POOL[Math.floor(Math.random() * CARD_POOL.length)];
+  if (src) queueEcho(state, src);
+}
+
+export function winDefeat(result) {
+  return result === 'win' || result === 'defeat';
+}
