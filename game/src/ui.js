@@ -132,7 +132,7 @@ function cardHTML(c, idx = -1) {
     <div class="cost">${c.cost}</div><h4>${esc(c.name)}</h4>
     <div class="meta" style="color:${ALIRAN_COLOR[c.aliran]}">${esc(c.aliran)} · ${esc(c.type)} · ${esc(c.rarity)}</div>
     <div class="art">${cardArtSVG(c)}</div>
-    <p>${esc(c.desc)}</p>${idx >= 0 ? `<span class="key">${idx + 1}</span>` : ''}</div>`;
+    <p>${esc(c.desc)}</p><div class="echo-foot">↩ ECHO ${S ? '×' + Math.round(LAMP_POSITIONS[S.lampPosition].echoMult * 100) + '%' : 'next turn'}</div>${idx >= 0 ? `<span class="key">${idx + 1}</span>` : ''}</div>`;
 }
 function foeHTML(f, i) {
   const intent = f.intents[S.battleTurn % f.intents.length] || { type: 'attack', value: 0 };
@@ -166,6 +166,7 @@ function renderBattle() {
       <div><div class="forecast">${fc}</div>
       <div class="pos-row" style="margin-top:6px">${['dekat', 'tengah', 'jauh'].map((p) => `<button class="pos-btn ${S.lampPosition === p ? 'sel' : ''}" data-act="pos" data-arg="${p}">${p[0].toUpperCase() + p.slice(1)} ${Math.round(LAMP_POSITIONS[p].echoMult * 100)}%</button>`).join('')}</div></div>
     </div>
+    <div class="turn-timeline"><span class="tl now">▶ NOW · Turn ${S.battleTurn}</span><i>→</i><span class="tl echo">↩ ECHO −${proj.dmg} next turn</span><i>→</i><span class="tl lamp">${S.lampForecast.map((f) => f === 'bright' ? '☀' : '☾').join(' → ')} lamp</span></div>
     <div class="stage-spot hero-spot"></div><div class="stage-spot foe-spot"></div><div class="echo-dmg">ECHO<br><b>-${proj.dmg}</b><small>next turn</small></div><div class="hero-shadow" style="width:${shadowW}px"></div>
     <div class="hero-wrap">${puppetSVG({ hero: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}
       <div class="hpbar"><i style="width:${(S.hp / S.maxHp) * 100}%"></i><span>${Math.max(0, S.hp)}/${S.maxHp}${S.block ? ` · ⛨${S.block}` : ''}</span></div>
@@ -229,7 +230,7 @@ function renderReward() {
   const choices = (S.rewardChoices || []).filter((c) => c.id !== 'skip');
   frame(`${topbar()}<div class="panel reward-panel"><div class="reward-flank left">${puppetSVG({ hero: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div><div class="reward-flank right">${puppetSVG({ hero: true, ghost: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div>${gununganSVG('reward-gunungan')}<h2>Victory — Draft a Card</h2>
   <p>The kelir dims. Choose one puppet for your deck, or skip for +15 gold.</p>
-  <div class="reward-strip"><span class="pill">Boss felled · Act ${S.act + 1}</span><span class="pill">Gold <b>${S.gold}</b></span><span class="pill">Pusaka <b>${S.pusaka.length}</b></span><span class="pill">Deck <b>${S.deck.length}</b> cards</span><span class="pill pusaka-won">✦ Pusaka won</span></div>
+  <div class="reward-strip"><span class="pill">Boss felled · Act ${S.act + 1}</span><span class="pill">Gold <b>${S.gold}</b></span><span class="pill">Pusaka <b>${S.pusaka.length}</b></span><span class="pill">Deck <b>${S.deck.length} → ${S.deck.length + 1}</b></span><span class="pill pusaka-won">✦ Pusaka won</span></div>
   <div class="choice-row">${choices.map((c, i) => `<div data-reward="${i}" class="draft-wrap" style="cursor:pointer">${cardHTML(c)}<div class="synergy">${c.type === 'power' ? '◆ ECHO ENGINE' : c.aliran === 'bayangan' ? '◆ ECHO SYNERGY' : '◆ DRAFT PICK'}</div></div>`).join('')}</div>
   <div class="choice-row"><button class="btn" data-act="reward" data-arg="3">Skip (+15 gold)</button></div></div>`, S.act);
   bind();
@@ -269,6 +270,7 @@ function renderMap() {
   frame(`${topbar(`<span class="pill">180 rooms · Act ${S.act + 1} of 3</span>`)}
   <h2 style="text-align:center;font-size:30px;margin-top:4px">Kelir Map — Act ${S.act + 1}: ${['The Village Screen', 'The River of Shadows', 'The Last Lamp'][S.act]}</h2>
   <div class="act-progress"><span>Act ${S.act + 1} of 3</span><i><b style="width:${Math.round(((S.floor + 1) / 15) * 100)}%"></b></i><span>Floor ${S.floor + 1}/15 · boss gate ahead</span></div><div class="map-wrap">${gununganSVG('map-gunungan')}<svg class="map-svg" viewBox="0 0 1192 520" preserveAspectRatio="none">${lines}</svg>${nodeHTML}
+  <div class="boss-gate-panel"><b>♛</b><span>BOSS<br>GATE</span><small>Act ${S.act + 1} finale</small></div>
   <div class="map-edge start">START</div><div class="map-edge gate">BOSS GATE</div>
   <div class="map-legend">⚔ battle · ★ elite · ◉ shop · ☾ rest · ? event · ♛ boss gate</div></div>`, S.act);
   bind();

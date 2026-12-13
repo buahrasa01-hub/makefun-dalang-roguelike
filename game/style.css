@@ -360,3 +360,32 @@ h1.title{font-size:72px}
 .echo-dmg{right:348px;top:40px}
 
 .echo-dmg{right:326px;top:116px;transform:rotate(-4deg)}
+
+/* ===== v9: turn timeline, echo footers, single boss gate, unclipped heroes ===== */
+.turn-timeline{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:8px;background:#120a20d9;border:2px solid #e8a33d;border-radius:999px;padding:6px 14px;box-shadow:0 10px 26px #000b,0 0 20px #e8a33d44;white-space:nowrap}
+.turn-timeline i{color:#ffd97a;font-style:normal;font-weight:bold}
+.turn-timeline .tl{font-size:14px;font-weight:bold;letter-spacing:1px;color:#ffe9b0}
+.turn-timeline .tl.echo{color:#e8ddff;background:#3a235e;border:1.5px solid #c9a6ff;border-radius:999px;padding:3px 12px;font-size:16px}
+.turn-timeline .tl.lamp{color:#ffd97a}
+.echo-dmg{display:none}
+.echo-strike{top:44px;opacity:.92}
+.echo-strike b{display:none}
+.lamp-panel{transform:scale(.62);left:6px;top:2px}
+.hero-wrap{left:30px}
+.foes{right:30px}
+.echo-queue{left:272px;bottom:12px;min-width:206px}
+.echo-ghosts{left:210px}
+.card .echo-foot{margin-top:auto;font-size:11px;font-weight:bold;letter-spacing:1.5px;color:#e8ddff;background:#3a235e99;border:1px solid #9a86ff88;border-radius:999px;padding:2px 8px;text-align:center}
+.card .art{height:52px}.card .art .card-art{height:52px}
+.choice-row .card .art{height:86px}.choice-row .card .art .card-art{height:86px}
+.dalang-card{position:relative}
+.dalang-card.sel::after{content:'★ YOUR DALANG';position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:#2f7d6b;color:#fff;font-size:11px;font-weight:bold;letter-spacing:2px;border-radius:999px;padding:3px 12px;box-shadow:0 6px 16px #0009;white-space:nowrap}
+.boss-gate-panel{position:absolute;right:10px;top:64px;bottom:26px;width:92px;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(#8a2118e6,#3a0d08f2);border:3px solid #ffd97a;border-radius:16px;box-shadow:0 0 34px #ff6b5e66,inset 0 0 34px #0009;color:#ffd97a;text-align:center}
+.boss-gate-panel b{font-size:52px;line-height:1;text-shadow:0 0 22px #ffd97a}
+.boss-gate-panel span{font-size:19px;font-weight:bold;letter-spacing:3px;line-height:1.25}
+.boss-gate-panel small{font-size:12px;color:#ffe9b0;letter-spacing:1px}
+.map-node.boss{opacity:.28}
+.reward-strip .pill{border:1.5px solid #b5762a88}
+/* v9b fit */
+.map-legend{right:118px}
+.hero-wrap .puppet{height:240px}
