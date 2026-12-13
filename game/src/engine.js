@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false, tundaUsed: false, foeDelayed: false, cerminUsed: false, mirrorArmed: false, utangUsed: false, oilDebt: 0, simpanUsed: false, simpanArmed: false,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false, tundaUsed: false, foeDelayed: false, cerminUsed: false, mirrorArmed: false, utangUsed: false, oilDebt: 0, simpanUsed: false, simpanArmed: false, bayarUsed: false,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -137,6 +137,7 @@ export function initBattle(state, rng, foeIds, boss) {
   state.simpanUsed = false;
   state.simpanArmed = false;
   state.pecahUsed = false;
+  state.bayarUsed = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -641,4 +642,26 @@ export function usePecahKelir(state, rng) {
   applyOps(state, [{ t: 'aoe', n: dmg }], rng, 0);
   state.stats.pecah = (state.stats.pecah || 0) + 1;
   return { ok: true, dmg, targets: alive.length };
+}
+
+// Bayar Lakon (Pay the Play): once per battle, throw 30 gold at the kelir —
+// the sinden sings louder, the gamelan strikes: 12 damage to every foe and
+// draw 1. An economy decision no other button makes: gold is shop pusaka and
+// jamu later, or a finisher right now. Pay to close a boss phase, or keep
+// the purse whole and fight poorer next act.
+export const BAYAR_GOLD = 30;
+export const BAYAR_DMG = 12;
+export function useBayarLakon(state, rng) {
+  if (state.bayarUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  const alive = state.currentFoes.filter((f) => f.alive && f.hp > 0);
+  if (!alive.length) return { ok: false, reason: 'no foes' };
+  if ((state.gold || 0) < BAYAR_GOLD) return { ok: false, reason: 'gold too small' };
+  state.bayarUsed = true;
+  state.gold -= BAYAR_GOLD;
+  state.stats.goldSpent = (state.stats.goldSpent || 0) + BAYAR_GOLD;
+  applyOps(state, [{ t: 'aoe', n: BAYAR_DMG }], rng, 0);
+  drawCard(state, rng);
+  state.stats.bayar = (state.stats.bayar || 0) + 1;
+  return { ok: true, dmg: BAYAR_DMG, gold: state.gold, targets: alive.length };
 }

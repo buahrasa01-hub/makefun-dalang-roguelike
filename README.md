@@ -51,6 +51,8 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
 - **Pecah Kelir** — once per battle, shatter the screen: all your block
   (3+) becomes damage to every foe and the shield is gone. Convert a
   block-heavy turn into a finisher, or keep the shield and live.
+- **Bayar Lakon** — once per battle, throw 30 gold at the kelir: 12 damage
+  to every foe and draw 1. Shop money later, or a finisher right now.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 

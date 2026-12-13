@@ -646,3 +646,12 @@ h1.title{background:linear-gradient(#fff8dc,#ffe9a8 42%,#e8a33d 76%,#fff3c8);
 .battle-bar{gap:3px}
 .battle-bar .btn{font-size:10.5px;padding:9px 6px}
 .mech-strip{gap:2px}.mech-strip span{font-size:9px;padding:4px 4px}
+
+/* ===== v28: Bayar Lakon ===== */
+.btn.bayar{border-color:#ffd97a;color:#fff3d6;background:linear-gradient(#4a3410,#2a1c06)}
+.btn.bayar:not(:disabled){box-shadow:0 0 16px #ffd97a66;animation:finalePulse 1.6s ease-in-out infinite}
+.btn.bayar:disabled{opacity:.45;box-shadow:none}
+.battle-bar{gap:2px}
+.battle-bar .btn{font-size:10px;padding:9px 5px}
+.battle-bar .btn.primary{font-size:15px!important;padding:10px 14px!important}
+.mech-strip{gap:2px}.mech-strip span{font-size:8.5px;padding:4px 3px}
