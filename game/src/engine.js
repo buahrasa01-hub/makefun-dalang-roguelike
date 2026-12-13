@@ -4,6 +4,22 @@ import { makeRng } from './random.js';
 export const LAMP_POSITIONS = { dekat: { echoMult: 0.9, energyMod: -1 }, tengah: { echoMult: 0.6, energyMod: 0 }, jauh: { echoMult: 0.35, energyMod: 1 } };
 export const MODES = ['campaign', 'daily', 'endless', 'tantangan', 'bossrush'];
 
+// Sinden Verse: at the start of each act the sinden sings one of three kidung;
+// the dalang picks which verse carries the act. A real draft decision, not a buff
+// menu — Api rewards attack turns, Banyu rewards echo turns, Angin rewards Beat turns.
+export const VERSES = [
+  { id: 'api', name: 'Kidung Api', icon: '🔥', desc: 'First attack each turn deals +2 damage.' },
+  { id: 'banyu', name: 'Kidung Banyu', icon: '💧', desc: 'Shadows heal you 2 HP each when they echo (max 4/turn).' },
+  { id: 'angin', name: 'Kidung Angin', icon: '🌬', desc: 'Gamelan Beat draws 1 extra card.' },
+];
+export function chooseVerse(state, id) {
+  const v = VERSES.find((x) => x.id === id);
+  if (!v) return { ok: false, reason: 'no verse' };
+  state.verse = v.id; state.verseTurn = -1;
+  state.stats.verses = (state.stats.verses || 0) + 1;
+  return { ok: true, verse: v };
+}
+
 export function createRunState(seed, dalangId, mode, ascension) {
   const dal = DALANGS.find((d) => d.id === dalangId) || DALANGS[0];
   const rng = makeRng(seed);
@@ -11,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -136,6 +152,11 @@ export function drawCards(state, rng, n) {
 export function playEchoes(state, rng) {
   const queue = state.echoQueue.slice();
   state.echoQueue = [];
+  if (state.verse === 'banyu' && queue.length) {
+    const heal = Math.min(4, queue.length * 2);
+    state.hp = Math.min(state.maxHp, state.hp + heal);
+    state.stats.verseHeal = (state.stats.verseHeal || 0) + heal;
+  }
   for (const entry of queue) {
     const strength = entry.strength || 1;
     const effective = strength * LAMP_POSITIONS[state.lampPosition].echoMult;
@@ -183,7 +204,18 @@ export function playCard(state, rng, handIdx, targetIdx) {
     target = state.currentFoes.findIndex((f) => f.alive);
   }
   queueEcho(state, card);
-  applyOps(state, card.ops, rng, target);
+  let ops = card.ops;
+  if (state.verse === 'api' && state.verseTurn !== state.battleTurn
+      && card.ops.some((o) => o.t === 'dmg' || o.t === 'multi' || o.t === 'aoe')) {
+    state.verseTurn = state.battleTurn;
+    let boosted = false;
+    ops = card.ops.map((o) => {
+      if (!boosted && (o.t === 'dmg' || o.t === 'multi' || o.t === 'aoe')) { boosted = true; return { ...o, n: o.n + 2 }; }
+      return o;
+    });
+    state.stats.verseDmg = (state.stats.verseDmg || 0) + 2;
+  }
+  applyOps(state, ops, rng, target);
   state.stats.cardsPlayed++;
   // Gamelan Beat: 3 distinct aliran in one turn -> +1 lamp oil, draw 1
   state.beatAliran = state.beatAliran || [];
@@ -192,7 +224,7 @@ export function playCard(state, rng, handIdx, targetIdx) {
   if (!state.beatDone && state.beatAliran.length >= 3) {
     state.beatDone = true; beat = true;
     state.lampOil = Math.min(state.lampMax + 1, state.lampOil + 1);
-    drawCards(state, rng, 1);
+    drawCards(state, rng, state.verse === 'angin' ? 2 : 1);
     state.stats.beats = (state.stats.beats || 0) + 1;
     state.crescendo = Math.min(3, (state.crescendo || 0) + 1); // Beat charges the Saron Finale
   }

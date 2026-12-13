@@ -1,6 +1,6 @@
 // DALANG autoplay: pool asserts, 1000 heuristic full runs, determinism, echo projection.
 import { assertPools, CARD_POOL, FOE_POOL, DALANGS } from '../game/src/data.js';
-import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale } from '../game/src/engine.js';
+import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES } from '../game/src/engine.js';
 import { makeRng } from '../game/src/random.js';
 
 assertPools();
@@ -34,6 +34,7 @@ function botBattle(S, rng) {
 function botRun(seed, dalangId) {
   const rng = makeRng(seed);
   const S = createRunState(seed, dalangId, 'campaign', 0);
+  chooseVerse(S, VERSES[seed % 3].id);
   let guard = 0;
   while (guard++ < 400) {
     const nodes = S.map.filter((n) => n.act === S.act);
@@ -64,7 +65,7 @@ function botRun(seed, dalangId) {
     S.floor++;
     if (S.floor >= 15) {
       if (S.act >= 2) return { win: true, act: S.act, floor: S.floor };
-      S.act++; S.floor = 0; S.hp = Math.min(S.maxHp, S.hp + 20);
+      S.act++; S.floor = 0; S.hp = Math.min(S.maxHp, S.hp + 20); chooseVerse(S, VERSES[(seed + S.act) % 3].id);
     }
   }
   return { win: false, act: S.act, floor: S.floor, softlock: true };
@@ -111,4 +112,34 @@ if (softlocks > 0) process.exit(1);
   const burnOk = S.currentFoes.every((f) => f.statusEffects.some((x) => x.s === 'burn' && x.n === 2));
   console.log(`saron finale: refused@1=${refused} ok=${r.ok} dmg9=${dmgOk} burn2=${burnOk} chargeLeft=${S.crescendo} ${refused && r.ok && dmgOk && burnOk && S.crescendo === 0 ? 'OK' : 'FAIL'}`);
   if (!(refused && r.ok && dmgOk && burnOk)) process.exit(1);
+}
+
+// sinden verse exactness: api +2 first attack only, banyu heal 2/echo cap 4, angin beat draws 2
+{
+  const rng = makeRng(23);
+  const S = createRunState(23, 'arjuna', 'campaign', 0);
+  initBattle(S, rng, [FOE_POOL[0].id], false);
+  chooseVerse(S, 'api');
+  const atk = { id:'t', name:'T', cost:0, type:'attack', aliran:'api', rarity:'common', desc:'', ops:[{t:'dmg',n:5}] };
+  S.hand = [atk, atk]; S.lampOil = 3;
+  const hp0 = S.currentFoes[0].hp;
+  playCard(S, rng, 0, 0); const first = hp0 - S.currentFoes[0].hp;
+  const hp1 = S.currentFoes[0].hp;
+  playCard(S, rng, 0, 0); const second = hp1 - S.currentFoes[0].hp;
+  const apiOk = first === 7 && second === 5;
+  // banyu: 4 echoes -> heal capped 6
+  chooseVerse(S, 'banyu'); S.hp = 10;
+  S.echoQueue = Array.from({length:4},()=>({name:'e',ops:[{t:'blk',n:1}],strength:1}));
+  const { playEchoes } = await import('../game/src/engine.js');
+  playEchoes(S, rng);
+  const banyuOk = S.hp === 14;
+  // angin: beat draws 2
+  chooseVerse(S, 'angin');
+  S.beatAliran = ['api','bumi']; S.beatDone = false; S.lampOil = 3;
+  const mk=(al)=>({id:'t'+al,name:'T',cost:0,type:'skill',aliran:al,rarity:'common',desc:'',ops:[{t:'blk',n:1}]});
+  S.hand=[mk('angin')]; const hand0=S.hand.length;
+  const r=playCard(S,rng,0,0);
+  const anginOk = r.beat === true && S.hand.length === hand0 - 1 + 2;
+  console.log(`sinden verse: api ${first}/${second}=${apiOk} banyu hp=${S.hp}=${banyuOk} angin beatDraw=${anginOk} ${apiOk&&banyuOk&&anginOk?'OK':'FAIL'}`);
+  if (!(apiOk && banyuOk && anginOk)) process.exit(1);
 }

@@ -5,7 +5,7 @@
 // kelir screen lit by an oil lamp. Every card played casts a shadow that repeats
 // next turn (Shadow Echo queue with exact hover projection); energy is lamp oil
 // under a Bright/Dim flicker forecast, and lamp position Dekat/Tengah/Jauh bends
-// echo strength against oil and draw. Three acts of 15 floors, 60 rooms each,
+// echo strength against oil and draw. Each act opens with a Sinden Verse draft (1 of 3 kidung: Api/Banyu/Angin); 3 aliran in a turn strikes the Gamelan Beat and charges the Saron Finale (2 charges = 9 AoE + burn). Three acts of 15 floors, 60 rooms each,
 // draft/shop/rest/event/boss-gate rooms, codex with asserted pool counts, seeded
 // deterministic runs, synthesized gamelan audio, fully offline static game/.
 // This program hands it in: copies game/ + screenshots/ to /output, writes dossier.

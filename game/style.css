@@ -478,3 +478,12 @@ h1.title{color:#ffd97a;text-shadow:0 3px 0 #7a4a1e,0 0 44px #e8a33dcc,0 10px 28p
 .btn.finale.ready{color:#2b1a08;background:linear-gradient(#ffe9a8,#e8a33d);border-color:#ffd97a;box-shadow:0 0 22px #e8a33daa,0 3px 0 #8a6a1e;animation:finalePulse 1.6s ease-in-out infinite}
 @keyframes finalePulse{0%,100%{box-shadow:0 0 14px #e8a33d88,0 3px 0 #8a6a1e}50%{box-shadow:0 0 30px #ffd97add,0 3px 0 #8a6a1e}}
 .finale-wrap{display:flex;align-items:center}
+
+/* v14 Sinden Verse */
+.verse-pill{border:1.5px solid #35c9a7;color:#b8ffe9;box-shadow:0 0 14px #35c9a755}
+.verse-panel{max-width:980px}
+.verse-card{width:250px;background:linear-gradient(#2a1a3d,#170d05);border:2.5px solid #35c9a7;border-radius:16px;padding:22px 18px;text-align:center;cursor:pointer;box-shadow:0 10px 26px #000a,0 0 18px #35c9a744;transition:transform .15s}
+.verse-card:hover{transform:translateY(-5px)}
+.verse-icon{font-size:52px;line-height:1}
+.verse-card h3{font-size:23px;color:#ffe9b0;margin:10px 0 6px}
+.verse-card p{font-size:15px;color:#f7e3b8;min-height:66px}

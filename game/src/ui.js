@@ -1,6 +1,6 @@
 // DALANG ui: menu, battle (echo queue + lamp stance), map, codex, shop, rest, events.
 import { CARD_POOL, PUSAKA_POOL, FOE_POOL, BOSS_POOL, EVENT_POOL, JAMU_POOL, DALANGS, MODES, assertPools } from './data.js';
-import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS, useFinale, FINALE_COST, FINALE_DMG } from './engine.js';
+import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS, useFinale, FINALE_COST, FINALE_DMG, VERSES, chooseVerse } from './engine.js';
 import { makeRng, dailySeed } from './random.js';
 import { puppetSVG, lampSVG, batikStrip, gununganSVG, cardArtSVG, ALIRAN_COLOR, intentIcon, familyInfo } from './render.js';
 import { sfx, startAudio, toggleMute, isMuted, setMood } from './audio.js';
@@ -32,6 +32,7 @@ function topbar(extra = '') {
     <span class="pill">Deck <b>${S.deck.length}</b></span>
     <span class="pill">Pusaka <b>${S.pusaka.length}</b></span>
     <span class="pill">Act <b>${S.act + 1}</b> · Floor <b>${S.floor + 1}/15</b></span>
+    ${S.verse ? `<span class="pill verse-pill">♪ ${esc(VERSES.find((v) => v.id === S.verse).name)}</span>` : ''}
     <span class="spacer"></span>${extra}
     <button class="btn small" data-act="mute">${isMuted() ? 'Sound Off' : 'Sound On'}</button>
     <button class="btn small" data-act="menu">Menu</button></div>`;
@@ -52,6 +53,7 @@ function act(name, arg) {
   else if (name === 'node') enterNode(+arg);
   else if (name === 'endturn') doEndTurn();
   else if (name === 'finale') doFinale();
+  else if (name === 'verse') { chooseVerse(S, arg); const v=VERSES.find(x=>x.id===arg); logMsg=`♪ ${v.name} carries Act ${S.act+1}.`; screen='map'; save(); render(); }
   else if (name === 'pos') { setLampPosition(S, arg); sfx('lamp'); logMsg = `Lamp ${arg}: echoes ${Math.round(LAMP_POSITIONS[arg].echoMult * 100)}%`; save(); render(); }
   else if (name === 'reward') pickReward(+arg);
   else if (name === 'shop-buy') shopBuy(arg);
@@ -65,7 +67,7 @@ function newRun(seed) {
   rng = makeRng(seed);
   S = createRunState(seed, selDalang, selMode, selAsc);
   S.floor = 0; S.act = 0; S.nodeId = null; S.jamu = [JAMU_POOL[0], JAMU_POOL[16]];
-  screen = 'map'; logMsg = `Seed ${seed} — choose a room. The boss gate ends the act.`;
+  screen = 'verse'; logMsg = `Seed ${seed} — the sinden waits. Choose the verse for Act 1.`;
   save(); render();
 }
 function save() { try { localStorage.setItem('dalang-save', JSON.stringify({ S, screen })); } catch {} }
@@ -73,7 +75,7 @@ function continueRun() {
   try {
     const raw = localStorage.getItem('dalang-save');
     if (!raw) { logMsg = 'No saved run.'; render(); return; }
-    const data = JSON.parse(raw); S = data.S; screen = data.screen === 'battle' ? 'battle' : 'map';
+    const data = JSON.parse(raw); S = data.S; screen = ['battle','verse','reward'].includes(data.screen) ? data.screen : 'map';
     rng = makeRng(S.seed + S.stats.turnsPlayed * 7919 + S.floor * 104729);
     render();
   } catch { logMsg = 'Save unreadable.'; render(); }
@@ -85,6 +87,7 @@ function render() {
   if (screen === 'how') return renderHow();
   if (!S) { screen = 'menu'; return renderMenu(); }
   if (S.status === 'victory' || S.status === 'gameover') return renderEnd();
+  if (screen === 'verse') return renderVerse();
   if (screen === 'battle') return renderBattle();
   if (screen === 'reward') return renderReward();
   if (screen === 'shop') return renderShop();
@@ -99,7 +102,7 @@ function renderMenu() {
     <div class="aliran-badge" style="border-color:${ALIRAN_COLOR[d.aliran]};color:${ALIRAN_COLOR[d.aliran]}">${esc(d.aliran).toUpperCase()}</div><h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
   frame(`${gununganSVG('menu-gunungan')}<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
   <div class="tagline">Every card is the shadow of your deed — it returns to collect next turn. Move the lamp, and the past changes shape.</div>
-  <div class="mech-strip"><span>◆ Shadow Echo repeats every card</span><span>🔔 Saron Finale: 2 Beat charges = 9 AoE + burn</span><span>♪ Gamelan Beat: 3 aliran = +1 oil, draw 1</span><span>◆ 3 acts · 15 three-phase bosses</span></div>
+  <div class="mech-strip"><span>◆ Shadow Echo repeats every card</span><span>🔔 Saron Finale: 2 Beat charges = 9 AoE + burn</span><span>♪ Gamelan Beat: 3 aliran = +1 oil, draw 1</span><span>🎵 Sinden Verse: pick 1 of 3 kidung each act</span></div>
   <div class="dalang-row">${cards}</div>
   <div class="menu-bar">
     <select id="mode">${MODES.map((m) => `<option value="${m.id}" ${selMode === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
@@ -122,6 +125,7 @@ function renderHow() {
   <p><b>Lamp Flicker:</b> energy is lamp oil. Bright turns grant +1 oil and stronger echoes; Dim turns cost 1 oil but weaken enemy intents. The 3-turn forecast is always shown.</p>
   <p><b>Gamelan Beat:</b> play cards of 3 different aliran (api, bumi, angin, bayangan) in one turn and the gamelan strikes — +1 lamp oil and draw 1. The beat meter sits under the turn timeline.</p>
   <p><b>Saron Finale:</b> every Gamelan Beat struck charges the great saron gong (max 3, charges carry between battles). Spend 2 charges from the battle bar to ring it — 9 damage and 2 burn to every foe.</p>
+  <p><b>Sinden Verse:</b> at the start of each act, choose 1 of 3 kidung — Api (+2 on your first attack each turn), Banyu (echoes heal 2 HP each, max 4), or Angin (Gamelan Beat draws an extra card). The verse pill rides the top bar all act.</p>
   <p><b>Lamp Position (A/S/D):</b> Dekat = echoes 90%, −1 oil. Tengah = 60%. Jauh = 35%, +1 oil and draw. Your shadow length on the kelir follows the lamp.</p>
   <p>Click a card (or keys 1–9) to play it on the first living foe; click a foe first to aim. Space ends the turn. Draft cards, buy pusaka and jamu, rest or Tempa-forge upgrades, and cross 3 acts of 15 floors — the boss gate ends each act and the run.</p>
   <p>Modes: Campaign, Daily Seed, Endless Kelir, Tantangan modifiers, Boss Rush. Ten Tingkat Lampu ascensions raise foe strength.</p></div>
@@ -249,6 +253,13 @@ function finishBattle(fromEnd = false) {
   S.gold += 18 + S.act * 6; S.hp = Math.min(S.maxHp, S.hp + 12); sfx('coin');
   screen = 'reward'; save(); render();
 }
+function renderVerse() {
+  setMood('menu');
+  frame(`${topbar()}<div class="panel verse-panel">${gununganSVG('reward-gunungan')}<h2>🎵 The Sinden Sings — Act ${S.act + 1}</h2>
+  <p>Choose the kidung that carries this act. Api feeds attack turns, Banyu feeds echo turns, Angin feeds Beat turns — draft around the song you pick.</p>
+  <div class="choice-row">${VERSES.map((v) => `<div class="verse-card" data-act="verse" data-arg="${v.id}"><div class="verse-icon">${v.icon}</div><h3>${esc(v.name)}</h3><p>${esc(v.desc)}</p><button class="btn primary">Sing ${esc(v.name.split(' ')[1])}</button></div>`).join('')}</div></div>`, S.act);
+  bind();
+}
 function renderReward() {
   const choices = (S.rewardChoices || []).filter((c) => c.id !== 'skip');
   const wonPusaka = PUSAKA_POOL.find((p) => p.id === S.pusaka[S.pusaka.length - 1]);
@@ -326,7 +337,7 @@ function advance() {
   const cur = S.map.find((n) => n.id === S.nodeId);
   if (cur && cur.type === 'boss') {
     if (S.act >= 2 || S.mode === 'bossrush') { S.status = 'victory'; S.result = 'win'; sfx('win'); }
-    else { S.act++; S.floor = 0; S.nodeId = null; S.hp = Math.min(S.maxHp, S.hp + 20); logMsg = `Act ${S.act + 1} begins.`; }
+    else { S.act++; S.floor = 0; S.nodeId = null; S.verse = null; S.hp = Math.min(S.maxHp, S.hp + 20); logMsg = `Act ${S.act + 1} begins — choose a new verse.`; screen = 'verse'; save(); render(); return; }
   }
   if (S.mode === 'endless' && S.status === 'victory') { S.status = 'map'; S.act = 0; S.nodeId = null; }
   screen = 'map'; save(); render();
@@ -492,7 +503,7 @@ function shotScene(shot) {
     { name: 'Perisai Kelir', ops: [{ t: 'blk', n: 8 }], strength: 1 },
     { name: 'Sabet Api', ops: [{ t: 'dmg', n: 6 }, { t: 'st', s: 'burn', n: 2 }], strength: 1 },
   ];
-  S.beatAliran = ['api', 'bayangan']; S.beatDone = false; S.crescendo = 2;
+  S.beatAliran = ['api', 'bayangan']; S.beatDone = false; S.crescendo = 2; S.verse = 'api';
   hoverCard = S.hand[0] || null;
   screen = 'battle'; renderBattle();
 }

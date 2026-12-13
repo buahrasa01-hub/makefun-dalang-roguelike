@@ -17,6 +17,11 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
   damage/block total; hovering a card previews next turn's totals before commit.
 - **Lamp Flicker** — energy is lamp oil. Bright turns +1 oil, stronger echoes;
   Dim turns −1 oil, weaker intents. A 3-turn forecast is always visible.
+- **Sinden Verse** — at the start of each act, draft 1 of 3 kidung: Api
+  (+2 on the first attack each turn), Banyu (echoes heal 2 HP each, max 4),
+  Angin (Gamelan Beat draws an extra card). Draft around the song you pick.
+- **Gamelan Beat + Saron Finale** — 3 aliran in one turn strikes the Beat
+  (+1 oil, draw 1) and charges the saron; spend 2 charges for 9 AoE + burn.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 
