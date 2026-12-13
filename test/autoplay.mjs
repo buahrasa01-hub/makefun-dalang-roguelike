@@ -1,6 +1,6 @@
 // DALANG autoplay: pool asserts, 1000 heuristic full runs, determinism, echo projection.
 import { assertPools, CARD_POOL, FOE_POOL, DALANGS } from '../game/src/data.js';
-import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon, useSembunyiBayang, playEchoes } from '../game/src/engine.js';
+import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon, useSembunyiBayang, playEchoes, useBangkitBayang, bangkitTarget } from '../game/src/engine.js';
 import { makeRng } from '../game/src/random.js';
 
 assertPools();
@@ -13,6 +13,7 @@ function botBattle(S, rng) {
   while (S.status === 'battle' && guard++ < 200) {
     // lamp stance heuristic: dekat when echoes queued, jauh when hand is expensive
     setLampPosition(S, S.echoQueue.length >= 2 ? 'dekat' : 'tengah');
+    { const bt = bangkitTarget(S); if (!S.bangkitUsed && bt && echoScore({ ops: bt.ops, strength: 1 }) >= 12 && S.currentFoes.some((f) => f.alive && f.boss)) useBangkitBayang(S); } // raise the finisher vs boss
     let played = true, inner = 0;
     while (played && inner++ < 12) {
       played = false;
@@ -253,4 +254,24 @@ if (softlocks > 0) process.exit(1);
   const onceRefused = useSembunyiBayang(S).ok === false;
   console.log(`sembunyi bayang: emptyRefused=${emptyRefused} held2/+1str/noFire=${heldOk} strike36=${strikeOk} once=${onceRefused} ${emptyRefused&&heldOk&&strikeOk&&onceRefused?'OK':'FAIL'}`);
   if (!(emptyRefused && heldOk && strikeOk && onceRefused)) process.exit(1);
+}
+
+// bangkit bayang exactness: raises strongest discard at 0 oil, exhausts after play, once, empty refused
+{
+  const rng = makeRng(97);
+  const S = createRunState(97, 'arjuna', 'campaign', 0);
+  initBattle(S, rng, [FOE_POOL[0].id], false);
+  S.discardPile = [];
+  const emptyRefused = useBangkitBayang(S).ok === false && !S.bangkitUsed;
+  const small = { id:'s', name:'Small', cost:1, type:'attack', aliran:'api', rarity:'common', desc:'', ops:[{t:'dmg',n:4}] };
+  const fat = { id:'f', name:'Fat', cost:2, type:'attack', aliran:'api', rarity:'rare', desc:'', ops:[{t:'dmg',n:11}] };
+  S.discardPile = [small, fat]; S.hand = []; S.exhaustPile = []; S.lampOil = 0;
+  const r = useBangkitBayang(S);
+  const raiseOk = r.ok && r.raised === 'Fat' && S.hand.length === 1 && S.hand[0].cost === 0 && S.discardPile.length === 1;
+  S.currentFoes[0].hp = 100; const hp0 = S.currentFoes[0].hp;
+  const pr = playCard(S, rng, 0, 0);
+  const exhaustOk = pr.ok && hp0 - S.currentFoes[0].hp === 11 && S.exhaustPile.length === 1 && S.discardPile.length === 1 && S.hand.length === 0;
+  const onceRefused = useBangkitBayang(S).ok === false && S.discardPile.length === 1;
+  console.log(`bangkit bayang: emptyRefused=${emptyRefused} raisedFat/free=${raiseOk} dmg11/exhausted=${exhaustOk} once=${onceRefused} ${emptyRefused&&raiseOk&&exhaustOk&&onceRefused?'OK':'FAIL'}`);
+  if (!(emptyRefused && raiseOk && exhaustOk && onceRefused)) process.exit(1);
 }

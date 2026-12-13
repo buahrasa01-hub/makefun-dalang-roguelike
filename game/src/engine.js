@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -128,6 +128,7 @@ export function initBattle(state, rng, foeIds, boss) {
   state.tukarUsed = false;
   state.sembunyiUsed = false;
   state.echoHeld = false;
+  state.bangkitUsed = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -212,7 +213,7 @@ export function playCard(state, rng, handIdx, targetIdx) {
   if (!canPlay(state, card)) return { ok: false, reason: 'no energy' };
   state.lampOil -= card.cost;
   state.hand.splice(handIdx, 1);
-  state.discardPile.push(card);
+  if (card._bangkit) state.exhaustPile.push(card); else state.discardPile.push(card);
   let target = targetIdx;
   if (!state.currentFoes[target] || !state.currentFoes[target].alive) {
     target = state.currentFoes.findIndex((f) => f.alive);
@@ -488,4 +489,29 @@ export function useSembunyiBayang(state) {
   state.echoHeld = true;
   state.stats.sembunyi = (state.stats.sembunyi || 0) + 1;
   return { ok: true, hidden: state.echoQueue.length };
+}
+
+// Bangkit Bayang (Raise the Shadow): once per battle, raise your strongest
+// discarded card back into hand at 0 oil — it exhausts after you play it, so it
+// leaves the run's cycle for this battle. A recursion decision: spend it now on
+// the finisher you already burned, or hold it for the boss phase where the same
+// card, echoed, ends the fight. The button names the card it will raise.
+export function bangkitTarget(state) {
+  let best = null, bestScore = -1;
+  for (const c of state.discardPile || []) {
+    const s = echoScore({ ops: c.ops || [], strength: 1 });
+    if (s > bestScore) { bestScore = s; best = c; }
+  }
+  return best;
+}
+export function useBangkitBayang(state) {
+  if (state.bangkitUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  const target = bangkitTarget(state);
+  if (!target) return { ok: false, reason: 'no discard' };
+  state.bangkitUsed = true;
+  state.discardPile.splice(state.discardPile.indexOf(target), 1);
+  state.hand.push({ ...target, cost: 0, _bangkit: true });
+  state.stats.bangkit = (state.stats.bangkit || 0) + 1;
+  return { ok: true, raised: target.name, hand: state.hand.length };
 }

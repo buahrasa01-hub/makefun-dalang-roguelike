@@ -36,6 +36,8 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
 - **Sembunyi Bayang** — once per battle, hide the whole echo queue one extra
   turn; every hidden shadow gains +1 strength. Delay into devastation, eat the
   intent meanwhile.
+- **Bangkit Bayang** — once per battle, raise your strongest discarded
+  card into hand at 0 oil; it exhausts after play. Recursion, timed.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 

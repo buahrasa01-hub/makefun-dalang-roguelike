@@ -1,6 +1,6 @@
 // DALANG ui: menu, battle (echo queue + lamp stance), map, codex, shop, rest, events.
 import { CARD_POOL, PUSAKA_POOL, FOE_POOL, BOSS_POOL, EVENT_POOL, JAMU_POOL, DALANGS, MODES, assertPools } from './data.js';
-import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS, useFinale, FINALE_COST, FINALE_DMG, VERSES, chooseVerse, useTumbal, TUMBAL_HP, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, PADAM_BLOCK, useTukarLakon, useSembunyiBayang } from './engine.js';
+import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS, useFinale, FINALE_COST, FINALE_DMG, VERSES, chooseVerse, useTumbal, TUMBAL_HP, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, PADAM_BLOCK, useTukarLakon, useSembunyiBayang, useBangkitBayang, bangkitTarget } from './engine.js';
 import { makeRng, dailySeed } from './random.js';
 import { puppetSVG, lampSVG, batikStrip, gununganSVG, cardArtSVG, ALIRAN_COLOR, intentIcon, familyInfo } from './render.js';
 import { sfx, startAudio, toggleMute, isMuted, setMood } from './audio.js';
@@ -59,6 +59,7 @@ function act(name, arg) {
   else if (name === 'padam') doPadam();
   else if (name === 'tukar') doTukar();
   else if (name === 'sembunyi') doSembunyi();
+  else if (name === 'bangkit') doBangkit();
   else if (name === 'verse') { chooseVerse(S, arg); const v=VERSES.find(x=>x.id===arg); logMsg=`♪ ${v.name} carries Act ${S.act+1}.`; screen='map'; save(); render(); }
   else if (name === 'pos') { setLampPosition(S, arg); sfx('lamp'); logMsg = `Lamp ${arg}: echoes ${Math.round(LAMP_POSITIONS[arg].echoMult * 100)}%`; save(); render(); }
   else if (name === 'reward') pickReward(+arg);
@@ -108,7 +109,7 @@ function renderMenu() {
     <div class="aliran-badge" style="border-color:${ALIRAN_COLOR[d.aliran]};color:${ALIRAN_COLOR[d.aliran]}">${esc(d.aliran).toUpperCase()}</div><h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
   frame(`${gununganSVG('menu-gunungan')}<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
   <div class="tagline">Every card is the shadow of your deed — it returns to collect next turn. Move the lamp, and the past changes shape.</div>
-  <div class="mech-strip"><span>◆ Echo</span><span>🔔 Saron 9 AoE</span><span>♪ Beat 3 aliran</span><span>🎵 Sinden Verse</span><span>🪔 Tumbal −4 HP</span><span>🪞 Kelir: NOW</span><span>👥 Bayang: twin</span><span>🌑 Padam: burn</span><span>🎭 Tukar: redraw+1</span><span>🌘 Sembunyi: hold+1</span></div>
+  <div class="mech-strip"><span>◆ Echo</span><span>🔔 Saron 9 AoE</span><span>♪ Beat 3 aliran</span><span>🎵 Sinden Verse</span><span>🪔 Tumbal −4 HP</span><span>🪞 Kelir: NOW</span><span>👥 Bayang: twin</span><span>🌑 Padam: burn</span><span>🎭 Tukar: redraw+1</span><span>🌘 Sembunyi: hold+1</span><span>🪦 Bangkit: raise free</span></div>
   <div class="dalang-row">${cards}</div>
   <div class="menu-bar">
     <select id="mode">${MODES.map((m) => `<option value="${m.id}" ${selMode === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
@@ -138,6 +139,7 @@ function renderHow() {
   <p><b>Padam Lampu:</b> once per battle, snuff the lamp and burn the whole Shadow Echo queue for immediate cover — +6 block, heal 2 and +1 lamp oil per shadow consumed. Trade next turn's echo strike for survival before a boss intent lands. The button sits under Bayang Ganda in the echo panel and shows the block it will grant.</p>
   <p><b>Tukar Lakon:</b> once per battle, swap the scene — throw your whole hand into the discard and draw that many +1. Rescue a dead hand where every card costs more oil than you have, at the price of the good card you were saving. The button sits in the battle bar and shows how many you will draw.</p>
   <p><b>Sembunyi Bayang:</b> once per battle, hide the whole Shadow Echo queue behind the kelir for one extra turn — it does not fire next turn, and every hidden shadow gains +1 strength before it strikes. Stack it with next turn's cards, twin it, then Kelir Balik for one huge strike — at the price of eating this turn's intent with no echo help. The button sits under Padam Lampu in the echo panel.</p>
+  <p><b>Bangkit Bayang:</b> once per battle, raise your strongest discarded card back into hand at 0 oil — it exhausts after you play it. Spend it on the finisher you already burned, or hold it for the boss phase where that card, echoed, ends the fight. The button sits under Sembunyi Bayang in the echo panel and names the card it will raise.</p>
   <p><b>Lamp Position (A/S/D):</b> Dekat = echoes 90%, −1 oil. Tengah = 60%. Jauh = 35%, +1 oil and draw. Your shadow length on the kelir follows the lamp.</p>
   <p>Click a card (or keys 1–9) to play it on the first living foe; click a foe first to aim. Space ends the turn. Draft cards, buy pusaka and jamu, rest or Tempa-forge upgrades, and cross 3 acts of 15 floors — the boss gate ends each act and the run.</p>
   <p>Modes: Campaign, Daily Seed, Endless Kelir, Tantangan modifiers, Boss Rush. Ten Tingkat Lampu ascensions raise foe strength.</p></div>
@@ -182,6 +184,7 @@ function renderBattle() {
     const blk = hoverCard.ops.filter((o) => o.t === 'blk').reduce((a, o) => a + Math.ceil(o.n * mult), 0);
     return `<div class="proj">With hover: <b>−${proj.dmg + dmg} HP</b> · +${proj.blk + blk} block</div>`;
   })() : `<div class="proj">Next turn: <b>−${proj.dmg} HP</b> · +${proj.blk} block</div>`;
+  const bangkitBest = bangkitTarget(S);
   const twinBest = S.echoQueue.length ? S.echoQueue.reduce((a, e) => (echoScore(e) > echoScore(a) ? e : a)) : null;
   const shadowW = { dekat: 340, tengah: 230, jauh: 140 }[S.lampPosition];
   setMood(S.currentFoes.some((f) => f.boss && f.alive) ? 'boss' : S.lampForecast[0]);
@@ -200,7 +203,7 @@ function renderBattle() {
       <div class="hpbar"><i style="width:${(S.hp / S.maxHp) * 100}%"></i><span>${Math.max(0, S.hp)}/${S.maxHp}${S.block ? ` · block ${S.block}` : ''}</span></div>
       <div class="foe-name">${esc(DALANGS.find((d) => d.id === S.dalangId).name)} · Turn ${S.battleTurn}</div></div>
     <div class="echo-strike" aria-hidden="true"><svg viewBox="0 0 520 180"><defs><linearGradient id="echoArc" x1="0" x2="1"><stop offset="0" stop-color="#9a86ff" stop-opacity="0"/><stop offset=".55" stop-color="#c9a6ff"/><stop offset="1" stop-color="#ffd97a"/></linearGradient></defs><path d="M8 150 Q240 -30 492 92" fill="none" stroke="url(#echoArc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14"/><path d="M492 92 l-34 -4 l20 22 l-26 8 l34 12z" fill="#ffd97a"/><circle cx="492" cy="92" r="17" fill="none" stroke="#ffd97a" stroke-width="4"/><circle cx="492" cy="92" r="5" fill="#fff2c8"/></svg><b>ECHO ×${Math.round(LAMP_POSITIONS[S.lampPosition].echoMult * 100)}%</b></div>
-    <div class="echo-queue"><h4>SHADOW ECHO QUEUE</h4>${echoes}${hoverProj}<button class="btn kelir" data-act="kelir" ${S.kelirUsed || !S.echoQueue.length ? 'disabled' : ''} title="Once per battle: fire every queued echo right now instead of next turn">🪞 KELIR BALIK${S.kelirUsed ? ' · spent' : S.echoQueue.length ? ` — fire ${S.echoQueue.length} echoes NOW` : ' — no shadows'}</button><button class="btn bayang" data-act="bayang" ${S.bayangUsed || !S.echoQueue.length ? 'disabled' : ''} title="Once per battle: copy your strongest queued shadow so it echoes twice">👥 BAYANG GANDA${S.bayangUsed ? ' · spent' : twinBest ? ` — twin ${esc(twinBest.name)}` : ' — no shadows'}</button><button class="btn padam" data-act="padam" ${S.padamUsed || !S.echoQueue.length ? 'disabled' : ''} title="Once per battle: burn every queued shadow for +6 block, heal 2 and +1 oil each">🌑 PADAM LAMPU${S.padamUsed ? ' · spent' : S.echoQueue.length ? ` — burn ${S.echoQueue.length} = +${PADAM_BLOCK * S.echoQueue.length} blk, +${2 * S.echoQueue.length} HP, +${S.echoQueue.length} oil` : ' — no shadows'}</button><button class="btn sembunyi" data-act="sembunyi" ${S.sembunyiUsed || !S.echoQueue.length || S.echoHeld ? 'disabled' : ''} title="Once per battle: hold every queued shadow one extra turn; each gains +1 strength">🌘 SEMBUNYI BAYANG${S.sembunyiUsed ? (S.echoHeld ? ' · hidden +1' : ' · spent') : S.echoQueue.length ? ` — hold ${S.echoQueue.length}, +1 strength` : ' — no shadows'}</button></div>
+    <div class="echo-queue"><h4>SHADOW ECHO QUEUE</h4>${echoes}${hoverProj}<button class="btn kelir" data-act="kelir" ${S.kelirUsed || !S.echoQueue.length ? 'disabled' : ''} title="Once per battle: fire every queued echo right now instead of next turn">🪞 KELIR BALIK${S.kelirUsed ? ' · spent' : S.echoQueue.length ? ` — fire ${S.echoQueue.length} echoes NOW` : ' — no shadows'}</button><button class="btn bayang" data-act="bayang" ${S.bayangUsed || !S.echoQueue.length ? 'disabled' : ''} title="Once per battle: copy your strongest queued shadow so it echoes twice">👥 BAYANG GANDA${S.bayangUsed ? ' · spent' : twinBest ? ` — twin ${esc(twinBest.name)}` : ' — no shadows'}</button><button class="btn padam" data-act="padam" ${S.padamUsed || !S.echoQueue.length ? 'disabled' : ''} title="Once per battle: burn every queued shadow for +6 block, heal 2 and +1 oil each">🌑 PADAM LAMPU${S.padamUsed ? ' · spent' : S.echoQueue.length ? ` — burn ${S.echoQueue.length} = +${PADAM_BLOCK * S.echoQueue.length} blk, +${2 * S.echoQueue.length} HP, +${S.echoQueue.length} oil` : ' — no shadows'}</button><button class="btn sembunyi" data-act="sembunyi" ${S.sembunyiUsed || !S.echoQueue.length || S.echoHeld ? 'disabled' : ''} title="Once per battle: hold every queued shadow one extra turn; each gains +1 strength">🌘 SEMBUNYI BAYANG${S.sembunyiUsed ? (S.echoHeld ? ' · hidden +1' : ' · spent') : S.echoQueue.length ? ` — hold ${S.echoQueue.length}, +1 strength` : ' — no shadows'}</button><button class="btn bangkit" data-act="bangkit" ${S.bangkitUsed || !bangkitBest ? 'disabled' : ''} title="Once per battle: raise your strongest discarded card into hand at 0 oil; it exhausts after play">🪦 BANGKIT BAYANG${S.bangkitUsed ? ' · spent' : bangkitBest ? ` — raise ${esc(bangkitBest.name)} free` : ' — discard empty'}</button></div>
     <div class="foes">${S.currentFoes.map((f, i) => foeHTML(f, i, i === (S.aim ?? 0) ? proj.dmg : 0)).join('')}</div>
   </div>
   <div class="battle-bar">
@@ -293,6 +296,13 @@ function doSembunyi() {
   if (!res.ok) { logMsg = res.reason === 'no shadows' ? 'No shadows to hide yet.' : 'Sembunyi Bayang already spent this battle.'; renderBattle(); return; }
   sfx('echo'); bannerMsg = '🌘 SEMBUNYI BAYANG';
   logMsg = `${res.hidden} shadow(s) hide behind the kelir — they strike a turn later, +1 strength each.`;
+  save(); renderBattle();
+}
+function doBangkit() {
+  const res = useBangkitBayang(S);
+  if (!res.ok) { logMsg = res.reason === 'no discard' ? 'Discard is empty — nothing to raise.' : 'Bangkit Bayang already spent this battle.'; renderBattle(); return; }
+  sfx('echo'); bannerMsg = '🪦 BANGKIT BAYANG';
+  logMsg = `${res.raised} rises from the discard at 0 oil — it exhausts after you play it.`;
   save(); renderBattle();
 }
 function doEndTurn() {
@@ -564,6 +574,7 @@ function shotScene(shot) {
     { name: 'Perisai Kelir', ops: [{ t: 'blk', n: 8 }], strength: 1 },
     { name: 'Sabet Api', ops: [{ t: 'dmg', n: 6 }, { t: 'st', s: 'burn', n: 2 }], strength: 1 },
   ];
+  S.discardPile = [pick('api', 'rare', 'attack'), pick('bumi', 'common', 'skill')].filter(Boolean);
   S.beatAliran = ['api', 'bayangan']; S.beatDone = false; S.crescendo = 2; S.verse = 'api';
   hoverCard = S.hand[0] || null;
   screen = 'battle'; renderBattle();
