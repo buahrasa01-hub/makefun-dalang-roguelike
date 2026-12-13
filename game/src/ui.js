@@ -20,7 +20,7 @@ export function init(el) {
   document.addEventListener('pointerdown', () => startAudio(), { once: true });
 }
 function frame(inner, act = 0) {
-  stage.innerHTML = `<div class="batik top">${batikStrip(act)}</div><div class="screen">${inner}</div><div class="batik bot">${batikStrip(act)}</div>
+  stage.innerHTML = `<div class="embers" aria-hidden="true"></div><div class="batik top">${batikStrip(act)}</div><div class="screen">${inner}</div><div class="batik bot">${batikStrip(act)}</div><div class="vignette" aria-hidden="true"></div>
   ${bannerMsg ? `<div class="banner">${esc(bannerMsg)}</div>` : ''}${logMsg ? `<div class="log-line">${esc(logMsg)}</div>` : ''}`;
 }
 function topbar(extra = '') {
@@ -197,7 +197,7 @@ function renderBattle() {
   const shadowW = { dekat: 340, tengah: 230, jauh: 140 }[S.lampPosition];
   setMood(S.currentFoes.some((f) => f.boss && f.alive) ? 'boss' : S.lampForecast[0]);
   frame(`${topbar()}
-  <div class="arena"><div class="kelir-back"></div><div class="kelir-rays"></div>${gununganSVG('battle-gunungan')}<div class="floor-line"></div>
+  <div class="arena"><div class="kelir-back"></div><div class="kelir-rays"></div><div class="kelir-cloth"></div>${gununganSVG('battle-gunungan')}<div class="giant-shadow gs-hero">${puppetSVG({ hero: true, ghost: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div><div class="giant-shadow gs-foe">${puppetSVG({ ghost: true, flip: true, family: (S.currentFoes.find((f) => f.alive) || {}).family ?? 2 })}</div><div class="curtain curtain-l"></div><div class="curtain curtain-r"></div><div class="floor-line"></div>
     <div class="echo-ghosts">${puppetSVG({ hero: true, ghost: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}${puppetSVG({ hero: true, ghost: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div>
     <div class="lamp-panel">${lampSVG(S.lampForecast[0])}
       <div class="energy">${S.lampOil}/${S.lampMax}<small>LAMP OIL</small></div>

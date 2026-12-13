@@ -563,3 +563,79 @@ h1.title{color:#ffd97a;text-shadow:0 3px 0 #7a4a1e,0 0 44px #e8a33dcc,0 10px 28p
 .battle-bar .btn.primary{font-size:16px!important;padding:10px 18px!important}
 .piles{font-size:12px;gap:8px}
 .mech-strip{gap:3px}.mech-strip span{font-size:9.5px;padding:4px 4px}
+
+/* ===== v26 visual: cinematic kelir stage ===== */
+/* floating embers + film vignette over every screen */
+.embers{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.85;
+ background:
+ radial-gradient(circle 2.2px at 8% 78%,#ffd97a 60%,transparent 62%),
+ radial-gradient(circle 1.6px at 16% 52%,#ffb35e 60%,transparent 62%),
+ radial-gradient(circle 2.6px at 27% 86%,#ff9a3d 60%,transparent 62%),
+ radial-gradient(circle 1.4px at 38% 34%,#ffe9b0 60%,transparent 62%),
+ radial-gradient(circle 2px at 49% 68%,#ffd97a 60%,transparent 62%),
+ radial-gradient(circle 1.5px at 58% 22%,#ffb35e 60%,transparent 62%),
+ radial-gradient(circle 2.4px at 67% 80%,#ff9a3d 60%,transparent 62%),
+ radial-gradient(circle 1.6px at 76% 44%,#ffe9b0 60%,transparent 62%),
+ radial-gradient(circle 2.1px at 85% 70%,#ffd97a 60%,transparent 62%),
+ radial-gradient(circle 1.4px at 93% 30%,#ffb35e 60%,transparent 62%),
+ radial-gradient(circle 1.8px at 44% 92%,#ff9a3d 60%,transparent 62%),
+ radial-gradient(circle 1.3px at 71% 12%,#ffe9b0 60%,transparent 62%);
+ animation:emberRise 7s ease-in-out infinite alternate}
+@keyframes emberRise{from{transform:translateY(10px)}to{transform:translateY(-16px)}}
+.vignette{position:absolute;inset:0;z-index:6;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 42%,transparent 52%,#00000059 82%,#000000a6 100%)}
+/* kelir cloth weave + warm centre bloom */
+.kelir-cloth{position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:overlay;opacity:.5;
+ background:repeating-linear-gradient(0deg,#ffffff14 0 2px,transparent 2px 5px),
+ repeating-linear-gradient(90deg,#00000022 0 2px,transparent 2px 5px),
+ radial-gradient(ellipse at 50% 40%,#ffd97a40,transparent 55%)}
+/* proscenium curtains framing the screen */
+.curtain{position:absolute;top:0;bottom:0;width:54px;z-index:5;pointer-events:none;
+ background:repeating-linear-gradient(90deg,#4a0d14 0 9px,#7a1622 9px 17px,#38080f 17px 26px);
+ box-shadow:inset -14px 0 24px #000c}
+.curtain-l{left:0;border-radius:16px 0 0 16px}
+.curtain-r{right:0;border-radius:0 16px 16px 0;box-shadow:inset 14px 0 24px #000c}
+.curtain::after{content:'';position:absolute;left:0;right:0;bottom:0;height:26px;
+ background:repeating-linear-gradient(90deg,#e8a33d 0 6px,#8a5a14 6px 12px);opacity:.85}
+/* giant cast shadows looming on the kelir behind the puppets */
+.giant-shadow{position:absolute;bottom:6px;z-index:1;pointer-events:none;opacity:.34;
+ filter:brightness(0) blur(2.5px)}
+.giant-shadow .puppet{height:330px}
+.gs-hero{left:120px;transform:skewX(-7deg) scale(1.06)}
+.gs-foe{right:110px;transform:skewX(7deg) scale(1.1);opacity:.3}
+/* puppets pop harder against the lit screen */
+.hero-wrap .puppet{filter:drop-shadow(26px 12px 14px #000e) drop-shadow(0 0 26px #ffd97a88) saturate(1.18)}
+.foe .puppet{filter:drop-shadow(-24px 12px 14px #000e) drop-shadow(0 0 26px #ff8a5e77) saturate(1.18)}
+.battle-gunungan{opacity:.66;filter:drop-shadow(0 0 40px #ffd97abb) saturate(1.35)}
+.floor-line{height:22px;background:repeating-linear-gradient(90deg,#527a36 0 40px,#33511f 40px 46px,#6b9448 46px 50px);
+ box-shadow:0 -6px 22px #000c,inset 0 4px 6px #ffd97a44}
+/* cards: foil sheen + deeper lift */
+.card{overflow:hidden}
+.card::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;
+ background:linear-gradient(115deg,transparent 30%,#ffffff2e 46%,transparent 62%)}
+.card.legend::before{background:linear-gradient(115deg,transparent 24%,#ffd97a55 46%,transparent 66%)}
+.card .art .card-art{filter:drop-shadow(0 4px 8px #000a) saturate(1.25)}
+.hand .card{box-shadow:0 16px 30px #000c}
+.hand .card:hover{box-shadow:0 26px 44px #000e,0 0 26px #ffd97a66}
+/* menu: spotlight cones + reflective floor sheen under dalangs */
+.dalang-card{box-shadow:0 20px 40px #000d,inset 0 0 54px #e8a33d33}
+.dalang-card::after{content:'';position:absolute;left:8%;right:8%;bottom:-16px;height:22px;border-radius:50%;
+ background:radial-gradient(ellipse,#ffd97a55,transparent 70%);pointer-events:none}
+.dalang-card .puppet{filter:drop-shadow(14px 8px 10px #000d) drop-shadow(0 0 20px #ffd97a66) saturate(1.2)}
+h1.title{background:linear-gradient(#fff3c8,#ffd97a 45%,#b5762a 78%,#ffe9b0);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 4px 0 #4a2c08) drop-shadow(0 0 30px #e8a33d99)}
+/* map + reward depth */
+.map-wrap{box-shadow:inset 0 0 110px #000e,0 18px 44px #000a}
+.map-node{filter:drop-shadow(0 6px 10px #000c)}
+.reward-panel{box-shadow:0 24px 60px #000e,inset 0 0 70px #e8a33d2e}
+.choice-row .card{box-shadow:0 20px 40px #000d}
+
+/* v26b fit: slim curtains clear of lamp panel + intent */
+.curtain{width:26px;opacity:.92}
+.intent{left:70%}
+.giant-shadow{opacity:.46}
+.giant-shadow .puppet{height:352px}
+.gs-hero{left:176px}.gs-foe{right:168px;opacity:.4}
+h1.title{background:linear-gradient(#fff8dc,#ffe9a8 42%,#e8a33d 76%,#fff3c8);
+ -webkit-background-clip:text;background-clip:text}
