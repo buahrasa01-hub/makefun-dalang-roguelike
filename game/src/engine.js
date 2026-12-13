@@ -111,6 +111,7 @@ export function initBattle(state, rng, foeIds, boss) {
 
 export function startTurn(state, rng) {
   state.battleTurn++;
+  state.beatAliran = []; state.beatDone = false;
   state.lampMax = 3;
   const fg = state.lampForecast[0];
   const posMod = LAMP_POSITIONS[state.lampPosition].energyMod;
@@ -184,8 +185,18 @@ export function playCard(state, rng, handIdx, targetIdx) {
   queueEcho(state, card);
   applyOps(state, card.ops, rng, target);
   state.stats.cardsPlayed++;
+  // Gamelan Beat: 3 distinct aliran in one turn -> +1 lamp oil, draw 1
+  state.beatAliran = state.beatAliran || [];
+  if (card.aliran && !state.beatAliran.includes(card.aliran)) state.beatAliran.push(card.aliran);
+  let beat = false;
+  if (!state.beatDone && state.beatAliran.length >= 3) {
+    state.beatDone = true; beat = true;
+    state.lampOil = Math.min(state.lampMax + 1, state.lampOil + 1);
+    drawCards(state, rng, 1);
+    state.stats.beats = (state.stats.beats || 0) + 1;
+  }
   state.block = state.block || 0;
-  return { ok: true };
+  return { ok: true, beat };
 }
 
 export function endTurn(state, rng) {

@@ -457,3 +457,18 @@ h1.title{color:#ffd97a;text-shadow:0 3px 0 #7a4a1e,0 0 44px #e8a33dcc,0 10px 28p
 
 .phase-tag{display:none}
 .foe-name{white-space:nowrap}
+
+/* v12 */
+.mech-strip{position:relative;z-index:5;margin-bottom:2px}
+.dalang-row{margin-top:10px}
+.beat-meter{position:absolute;top:52px;right:196px;z-index:7;display:flex;align-items:center;gap:7px;background:#120a20d9;border:2px solid #35c9a7;border-radius:999px;padding:5px 14px;box-shadow:0 8px 22px #000b,0 0 18px #35c9a755;white-space:nowrap}
+.beat-meter b{font-size:13.5px;letter-spacing:1px;color:#b8ffe9}
+.beat-dot{width:15px;height:15px;border-radius:50%;border:2px solid var(--bc);background:#0008;display:inline-block}
+.beat-dot.lit{background:var(--bc);box-shadow:0 0 12px var(--bc)}
+.boss-gate-panel em{font-style:normal;font-size:12px;font-weight:bold;color:#ffe9b0;background:#0007;border:1px solid #ffd97a88;border-radius:999px;padding:2px 9px}
+.reward-panel{padding-bottom:18px}
+.dalang-row{margin-top:24px}
+.dalang-card .puppet{height:196px}
+
+.reward-panel .choice-row .card{height:226px}
+.reward-panel{margin-top:2px}

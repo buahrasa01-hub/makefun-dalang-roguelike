@@ -98,7 +98,7 @@ function renderMenu() {
     <div class="aliran-badge" style="border-color:${ALIRAN_COLOR[d.aliran]};color:${ALIRAN_COLOR[d.aliran]}">${esc(d.aliran).toUpperCase()}</div><h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
   frame(`${gununganSVG('menu-gunungan')}<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
   <div class="tagline">Every card is the shadow of your deed — it returns to collect next turn. Move the lamp, and the past changes shape.</div>
-  <div class="mech-strip"><span>◆ Shadow Echo repeats every card</span><span>◆ Lamp Flicker forecast</span><span>◆ Move the lamp, bend the past</span><span>◆ 3 acts · 15 three-phase bosses</span></div>
+  <div class="mech-strip"><span>◆ Shadow Echo repeats every card</span><span>◆ Lamp Flicker forecast</span><span>♪ Gamelan Beat: 3 aliran = +1 oil, draw 1</span><span>◆ 3 acts · 15 three-phase bosses</span></div>
   <div class="dalang-row">${cards}</div>
   <div class="menu-bar">
     <select id="mode">${MODES.map((m) => `<option value="${m.id}" ${selMode === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
@@ -119,6 +119,7 @@ function renderHow() {
   frame(`<div class="panel"><h2>How to Play</h2><div class="help-list">
   <p><b>Shadow Echo:</b> every card played repeats its effect at the start of next turn. The echo queue (left of the foes) shows exactly what is coming, with projected damage/block.</p>
   <p><b>Lamp Flicker:</b> energy is lamp oil. Bright turns grant +1 oil and stronger echoes; Dim turns cost 1 oil but weaken enemy intents. The 3-turn forecast is always shown.</p>
+  <p><b>Gamelan Beat:</b> play cards of 3 different aliran (api, bumi, angin, bayangan) in one turn and the gamelan strikes — +1 lamp oil and draw 1. The beat meter sits under the turn timeline.</p>
   <p><b>Lamp Position (A/S/D):</b> Dekat = echoes 90%, −1 oil. Tengah = 60%. Jauh = 35%, +1 oil and draw. Your shadow length on the kelir follows the lamp.</p>
   <p>Click a card (or keys 1–9) to play it on the first living foe; click a foe first to aim. Space ends the turn. Draft cards, buy pusaka and jamu, rest or Tempa-forge upgrades, and cross 3 acts of 15 floors — the boss gate ends each act and the run.</p>
   <p>Modes: Campaign, Daily Seed, Endless Kelir, Tantangan modifiers, Boss Rush. Ten Tingkat Lampu ascensions raise foe strength.</p></div>
@@ -174,6 +175,7 @@ function renderBattle() {
       <div class="pos-row" style="margin-top:6px">${['dekat', 'tengah', 'jauh'].map((p) => `<button class="pos-btn ${S.lampPosition === p ? 'sel' : ''}" data-act="pos" data-arg="${p}">${p[0].toUpperCase() + p.slice(1)} ${Math.round(LAMP_POSITIONS[p].echoMult * 100)}%</button>`).join('')}</div></div>
     </div>
     <div class="turn-timeline"><span class="tl now">▶ NOW · Turn ${S.battleTurn}</span><i>→</i><span class="tl echo">↩ ECHO −${proj.dmg} next turn</span><i>→</i><span class="tl lamp">${S.lampForecast.map((f) => f === 'bright' ? '☀' : '☾').join(' → ')} lamp</span></div>
+    <div class="beat-meter">${['api','bumi','angin','bayangan'].map(a=>`<span class="beat-dot ${(S.beatAliran||[]).includes(a)?'lit':''}" style="--bc:${ALIRAN_COLOR[a]}" title="${a}"></span>`).join('')}<b>${S.beatDone?'♪ BEAT STRUCK +1 oil · draw 1':`♪ GAMELAN BEAT ${(S.beatAliran||[]).length}/3 aliran → +1 oil, draw 1`}</b></div>
     <div class="stage-spot hero-spot"></div><div class="stage-spot foe-spot"></div><div class="echo-dmg">ECHO<br><b>-${proj.dmg}</b><small>next turn</small></div><div class="hero-shadow" style="width:${shadowW}px"></div>
     <div class="hero-wrap">${puppetSVG({ hero: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}
       <div class="hpbar"><i style="width:${(S.hp / S.maxHp) * 100}%"></i><span>${Math.max(0, S.hp)}/${S.maxHp}${S.block ? ` · block ${S.block}` : ''}</span></div>
@@ -201,7 +203,7 @@ function playFromHand(i) {
   const res = playCard(S, rng, i, S.aim ?? 0);
   if (!res.ok) { logMsg = 'Not enough lamp oil.'; renderBattle(); return; }
   sfx(card.type === 'attack' ? 'hit' : 'card');
-  logMsg = `${card.name} — its shadow echoes next turn.`;
+  logMsg = res.beat ? '♪ Gamelan Beat! +1 lamp oil, draw 1.' : `${card.name} — its shadow echoes next turn.`;
   hoverCard = null; save();
   if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) { finishBattle(); return; }
   renderBattle();
@@ -240,7 +242,7 @@ function renderReward() {
   frame(`${topbar()}<div class="panel reward-panel"><div class="reward-flank left">${puppetSVG({ hero: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div><div class="reward-flank right">${puppetSVG({ hero: true, ghost: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div>${gununganSVG('reward-gunungan')}<h2>Victory — Draft a Card</h2>
   <p>The kelir dims. Choose one puppet for your deck, or skip for +15 gold.</p>
   <div class="reward-strip"><span class="pill">Boss felled · Act ${S.act + 1}</span><span class="pill">Gold <b>${S.gold}</b></span><span class="pill">Pusaka <b>${S.pusaka.length}</b></span><span class="pill">Deck <b>${S.deck.length} → ${S.deck.length + 1}</b></span><span class="pill pusaka-won">✦ Pusaka won${wonName ? `: ${esc(wonName)}` : ''}</span></div>
-  <div class="choice-row">${choices.map((c, i) => `<div data-reward="${i}" class="draft-wrap" style="cursor:pointer">${cardHTML(c)}<div class="synergy">${c.type === 'power' ? '◆ ECHO ENGINE' : c.aliran === 'bayangan' ? '◆ ECHO SYNERGY' : '◆ DRAFT PICK'}</div></div>`).join('')}</div>
+  <div class="choice-row">${choices.map((c, i) => `<div data-reward="${i}" class="draft-wrap" style="cursor:pointer">${cardHTML(c)}<div class="synergy">${c.type === 'power' ? '◆ ECHO ENGINE' : (()=>{const n=S.deck.filter(id=>{const d=CARD_POOL.find(x=>x.id===id);return d&&d.aliran===c.aliran}).length;return '♪ '+(n?c.aliran.toUpperCase()+' ×'+n+' in deck':'adds '+c.aliran.toUpperCase()+' to Beat')})()}</div></div>`).join('')}</div>
   <div class="choice-row"><button class="btn" data-act="reward" data-arg="3">Skip (+15 gold)</button></div></div>`, S.act);
   bind();
   stage.querySelectorAll('[data-reward]').forEach((el) => el.addEventListener('click', () => pickReward(+el.dataset.reward)));
@@ -279,7 +281,7 @@ function renderMap() {
   frame(`${topbar(`<span class="pill">180 rooms · Act ${S.act + 1} of 3</span>`)}
   <h2 style="text-align:center;font-size:30px;margin-top:4px">Kelir Map — Act ${S.act + 1}: ${['The Village Screen', 'The River of Shadows', 'The Last Lamp'][S.act]}</h2>
   <div class="act-progress"><span>Act ${S.act + 1} of 3</span><i><b style="width:${Math.round(((S.floor + 1) / 15) * 100)}%"></b></i><span>Floor ${S.floor + 1}/15 · boss gate ahead</span></div><div class="map-wrap">${gununganSVG('map-gunungan')}<svg class="map-svg" viewBox="0 0 1192 520" preserveAspectRatio="none">${lines}</svg>${nodeHTML}
-  <div class="boss-gate-panel"><b>♛</b><span>BOSS<br>GATE</span><small>Act ${S.act + 1} finale</small></div>
+  <div class="boss-gate-panel"><b>♛</b><span>BOSS<br>GATE</span><small>Act ${S.act + 1} finale</small><em>3 phases</em><em>floor 15</em></div>
   <div class="map-edge start">START</div><div class="map-edge gate">BOSS GATE</div>
   <div class="map-legend">⚔ battle · ★ elite · ◉ shop · ☾ rest · ? event · ♛ boss gate</div></div>`, S.act);
   bind();
@@ -476,6 +478,7 @@ function shotScene(shot) {
     { name: 'Perisai Kelir', ops: [{ t: 'blk', n: 8 }], strength: 1 },
     { name: 'Sabet Api', ops: [{ t: 'dmg', n: 6 }, { t: 'st', s: 'burn', n: 2 }], strength: 1 },
   ];
+  S.beatAliran = ['api', 'bayangan']; S.beatDone = false;
   hoverCard = S.hand[0] || null;
   screen = 'battle'; renderBattle();
 }
