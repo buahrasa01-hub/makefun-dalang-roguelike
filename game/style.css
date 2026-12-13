@@ -546,3 +546,10 @@ h1.title{color:#ffd97a;text-shadow:0 3px 0 #7a4a1e,0 0 44px #e8a33dcc,0 10px 28p
 .btn.cermin:disabled{opacity:.45;box-shadow:none}
 .battle-bar{gap:6px}
 .mech-strip{gap:3px}.mech-strip span{font-size:10.5px;padding:4px 6px}
+
+/* ===== v24: Utang Lampu ===== */
+.btn.utang{font-size:12.5px;padding:11px 10px;border-color:#e8c87a;color:#fff3d6;background:linear-gradient(#44330d,#261a06)}
+.btn.utang:not(:disabled){box-shadow:0 0 16px #ffc44d66;animation:finalePulse 1.6s ease-in-out infinite}
+.btn.utang:disabled{opacity:.45;box-shadow:none}
+.battle-bar{gap:5px}
+.mech-strip{gap:3px}.mech-strip span{font-size:10px;padding:4px 5px}

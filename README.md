@@ -43,6 +43,8 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
 - **Cermin Kelir** — once per act, mirror the screen: this turn's
   incoming attack intent splits: half becomes your block, half reflects
   into the attacker. Read the intent; the button previews the exact total.
+- **Utang Lampu** — once per battle, borrow +2 lamp oil now and repay
+  −2 oil next turn. Tempo on credit: close the phase, debt never lands.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 

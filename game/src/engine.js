@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false, tundaUsed: false, foeDelayed: false, cerminUsed: false, mirrorArmed: false,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false, tundaUsed: false, foeDelayed: false, cerminUsed: false, mirrorArmed: false, utangUsed: false, oilDebt: 0,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -132,6 +132,8 @@ export function initBattle(state, rng, foeIds, boss) {
   state.tundaUsed = false;
   state.foeDelayed = false;
   state.mirrorArmed = false;
+  state.utangUsed = false;
+  state.oilDebt = 0;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -145,7 +147,8 @@ export function startTurn(state, rng) {
   let lampMod = 0;
   if (fg === 'bright') lampMod = 1;
   else if (fg === 'dim') lampMod = -1;
-  state.lampOil = Math.min(state.lampMax, 3 + lampMod + posMod);
+  state.lampOil = Math.max(0, Math.min(state.lampMax, 3 + lampMod + posMod) - (state.oilDebt || 0)); // Utang Lampu debt comes due
+  state.oilDebt = 0;
   drawCards(state, rng, 5);
   playEchoes(state, rng);
   state.block = 0;
@@ -582,4 +585,20 @@ export function useCerminKelir(state) {
   state.mirrorArmed = true;
   state.stats.cermin = (state.stats.cermin || 0) + 1;
   return { ok: true, incoming, reflect: Math.ceil(incoming / 2) };
+}
+
+// Utang Lampu (Borrow the Lamp): once per battle, borrow +2 lamp oil right now
+// and repay it next turn (-2 oil when the turn starts, never below 0). A tempo
+// loan decision: play the finisher / third aliran for the Beat this turn, or
+// keep next turn whole — borrow to close a boss phase and the debt never lands,
+// borrow early and you fight next turn on fumes.
+export const UTANG_OIL = 2;
+export function useUtangLampu(state) {
+  if (state.utangUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  state.utangUsed = true;
+  state.lampOil = Math.min(state.lampMax + UTANG_OIL, state.lampOil + UTANG_OIL);
+  state.oilDebt = (state.oilDebt || 0) + UTANG_OIL;
+  state.stats.utang = (state.stats.utang || 0) + 1;
+  return { ok: true, oil: state.lampOil, debt: state.oilDebt };
 }
