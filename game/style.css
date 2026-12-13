@@ -292,3 +292,38 @@ h1.title{font-size:78px;letter-spacing:18px}
 .choice-row .card .art{height:106px}.choice-row .card .art .card-art{height:106px}
 .choice-row .card h4{font-size:19px}
 .choice-row .card p{font-size:15px}
+
+/* ===== v7: lit kelir, visible echo strike, aliran scenes, flanked reward ===== */
+#stage{background:radial-gradient(ellipse at 50% 26%,#7a4a16 0%,#402812 34%,#201638 66%,#0b0716 100%)}
+.mech-strip{display:flex;gap:12px;justify-content:center;margin-top:8px}
+.mech-strip span{font-size:14.5px;font-weight:bold;color:#ffe9b0;background:#170d05b8;border:1.5px solid #b5762a88;border-radius:999px;padding:5px 14px}
+.dalang-row{margin-top:12px}
+.dalang-card:nth-child(1){background:linear-gradient(#4a1420f2,#170d05fa)}
+.dalang-card:nth-child(2){background:linear-gradient(#26262ef2,#170d05fa)}
+.dalang-card:nth-child(3){background:linear-gradient(#4a2c10f2,#170d05fa)}
+.dalang-card:nth-child(4){background:linear-gradient(#2b1a52f2,#170d05fa)}
+.dalang-card:nth-child(5){background:linear-gradient(#14304af2,#170d05fa)}
+.kelir-back{background:radial-gradient(ellipse at 46% 36%,#d99a3e 0%,#8a5a1e 26%,#3a2452 58%,#120a20 100%)}
+.battle-gunungan{opacity:.78;filter:drop-shadow(0 0 34px #ffd97aaa) saturate(1.25)}
+.echo-strike{position:absolute;left:330px;top:18px;width:520px;height:180px;z-index:2;pointer-events:none}
+.echo-strike svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 12px #9a86ffcc)}
+.echo-strike b{position:absolute;left:238px;top:8px;font-size:19px;letter-spacing:2px;color:#e8ddff;background:#241533cc;border:2px solid #9a86ff;border-radius:999px;padding:4px 14px;box-shadow:0 0 18px #9a86ff88}
+.hero-wrap .puppet{height:246px}
+.foe.boss .puppet{height:256px}
+.echo-queue{background:#1d1230e0;border-color:#c9a6ff;box-shadow:0 10px 26px #000b,0 0 22px #9a86ff66}
+.card{background:linear-gradient(#33204a,#170d05 74%)}
+.card .art{height:62px}.card .art .card-art{height:62px;width:100%}
+.map-gunungan{position:absolute;right:36px;bottom:0;height:430px;opacity:.3;z-index:0;filter:drop-shadow(0 0 24px #e8a33d66)}
+.map-node{box-shadow:inset 0 0 0 4px #00000044,0 0 16px #e8a33d55}
+.reward-panel{position:relative;overflow:hidden}
+.reward-flank{position:absolute;bottom:8px;z-index:0;opacity:.9;pointer-events:none}
+.reward-flank.left{left:6px}.reward-flank.right{right:6px;transform:scaleX(-1)}
+.reward-flank .puppet{height:300px;filter:drop-shadow(0 0 20px #e8a33d66)}
+.reward-panel>*{position:relative;z-index:1}
+.reward-panel>.reward-flank{position:absolute;z-index:0}
+.reward-gunungan{height:112px;filter:drop-shadow(0 0 22px #ffd97a88)}
+
+/* v7b: reward flanks frame the title, not the cards */
+.reward-flank{bottom:auto;top:54px;opacity:.62}
+.reward-flank.left{left:26px}.reward-flank.right{right:26px}
+.reward-flank .puppet{height:216px}

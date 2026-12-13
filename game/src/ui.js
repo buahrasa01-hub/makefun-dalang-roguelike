@@ -98,6 +98,7 @@ function renderMenu() {
     <h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
   frame(`${gununganSVG('menu-gunungan')}<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
   <div class="tagline">Every card is the shadow of your deed — it returns to collect next turn. Move the lamp, and the past changes shape.</div>
+  <div class="mech-strip"><span>◆ Shadow Echo repeats every card</span><span>◆ Lamp Flicker forecast</span><span>◆ Move the lamp, bend the past</span></div>
   <div class="dalang-row">${cards}</div>
   <div class="menu-bar">
     <select id="mode">${MODES.map((m) => `<option value="${m.id}" ${selMode === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
@@ -169,6 +170,7 @@ function renderBattle() {
     <div class="hero-wrap">${puppetSVG({ hero: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}
       <div class="hpbar"><i style="width:${(S.hp / S.maxHp) * 100}%"></i><span>${Math.max(0, S.hp)}/${S.maxHp}${S.block ? ` · ⛨${S.block}` : ''}</span></div>
       <div class="foe-name">${esc(DALANGS.find((d) => d.id === S.dalangId).name)} · Turn ${S.battleTurn}</div></div>
+    <div class="echo-strike" aria-hidden="true"><svg viewBox="0 0 520 180"><defs><linearGradient id="echoArc" x1="0" x2="1"><stop offset="0" stop-color="#9a86ff" stop-opacity="0"/><stop offset=".55" stop-color="#c9a6ff"/><stop offset="1" stop-color="#ffd97a"/></linearGradient></defs><path d="M8 150 Q240 -30 492 92" fill="none" stroke="url(#echoArc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14"/><path d="M492 92 l-34 -4 l20 22 l-26 8 l34 12z" fill="#ffd97a"/><circle cx="492" cy="92" r="17" fill="none" stroke="#ffd97a" stroke-width="4"/><circle cx="492" cy="92" r="5" fill="#fff2c8"/></svg><b>ECHO ×${Math.round(LAMP_POSITIONS[S.lampPosition].echoMult * 100)}%</b></div>
     <div class="echo-queue"><h4>SHADOW ECHO QUEUE</h4>${echoes}${hoverProj}</div>
     <div class="foes">${S.currentFoes.map(foeHTML).join('')}</div>
   </div>
@@ -225,7 +227,7 @@ function finishBattle(fromEnd = false) {
 }
 function renderReward() {
   const choices = (S.rewardChoices || []).filter((c) => c.id !== 'skip');
-  frame(`${topbar()}<div class="panel reward-panel">${gununganSVG('reward-gunungan')}<h2>Victory — Draft a Card</h2>
+  frame(`${topbar()}<div class="panel reward-panel"><div class="reward-flank left">${puppetSVG({ hero: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div><div class="reward-flank right">${puppetSVG({ hero: true, ghost: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div>${gununganSVG('reward-gunungan')}<h2>Victory — Draft a Card</h2>
   <p>The kelir dims. Choose one puppet for your deck, or skip for +15 gold.</p>
   <div class="reward-strip"><span class="pill">Boss felled · Act ${S.act + 1}</span><span class="pill">Gold <b>${S.gold}</b></span><span class="pill">Pusaka <b>${S.pusaka.length}</b></span><span class="pill">Deck <b>${S.deck.length}</b> cards</span></div>
   <div class="choice-row">${choices.map((c, i) => `<div data-reward="${i}" style="cursor:pointer">${cardHTML(c)}</div>`).join('')}</div>
@@ -266,7 +268,7 @@ function renderMap() {
   }).join('');
   frame(`${topbar(`<span class="pill">180 rooms · Act ${S.act + 1} of 3</span>`)}
   <h2 style="text-align:center;font-size:30px;margin-top:4px">Kelir Map — Act ${S.act + 1}: ${['The Village Screen', 'The River of Shadows', 'The Last Lamp'][S.act]}</h2>
-  <div class="map-wrap"><svg class="map-svg" viewBox="0 0 1192 520" preserveAspectRatio="none">${lines}</svg>${nodeHTML}
+  <div class="map-wrap">${gununganSVG('map-gunungan')}<svg class="map-svg" viewBox="0 0 1192 520" preserveAspectRatio="none">${lines}</svg>${nodeHTML}
   <div class="map-edge start">START</div><div class="map-edge gate">BOSS GATE</div>
   <div class="map-legend">⚔ battle · ★ elite · ◉ shop · ☾ rest · ? event · ♛ boss gate</div></div>`, S.act);
   bind();

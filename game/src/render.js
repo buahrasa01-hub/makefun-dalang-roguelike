@@ -299,7 +299,7 @@ export function gununganSVG(cls = '') {
       const cx = 150 + sgn * w;
       tiers += `<path d="M150 ${y + 14} Q${150 + sgn * w * .55} ${y - 16} ${cx} ${y - 4}
         q${sgn * 16} -12 ${sgn * 20} 4 q${sgn * 14} 2 ${sgn * 8} 14 q-${sgn * 26} 12 -${sgn * 30} 2Z"
-        fill="${i % 2 ? '#1d4a2a' : '#14351f'}" stroke="#c98a2e" stroke-width="2"/>
+        fill="${i % 2 ? '#2e6b3a' : '#1f5529'}" stroke="#c98a2e" stroke-width="2"/>
       <path d="M${cx - sgn * 6} ${y + 2} q${sgn * 12} -8 ${sgn * 22} -2" stroke="#7ab648" stroke-width="1.8" fill="none" opacity=".85"/>
       <circle cx="${cx + sgn * 8}" cy="${y - 2}" r="2.8" fill="#ffd97a"/><circle cx="${cx - sgn * 4}" cy="${y + 8}" r="2.2" fill="#ffd97a"/>`;
     }
@@ -308,8 +308,8 @@ export function gununganSVG(cls = '') {
   }
   const flameEdge = Array.from({ length: 10 }, (_, i) => {
     const t = i / 9, y = 332 - t * 306, x = 20 + Math.sin(t * Math.PI * .74) * 100;
-    return `<path d="M${x} ${y} q-18 -4 -24 -26 q16 2 28 16 q-6 6 -4 10Z" fill="#a86a18" stroke="#e8a33d" stroke-width="1.4"/>
-            <path d="M${300 - x} ${y} q18 -4 24 -26 q-16 2 -28 16 q6 6 4 10Z" fill="#a86a18" stroke="#e8a33d" stroke-width="1.4"/>`;
+    return `<path d="M${x} ${y} q-18 -4 -24 -26 q16 2 28 16 q-6 6 -4 10Z" fill="#c98a2e" stroke="#ffd97a" stroke-width="1.4"/>
+            <path d="M${300 - x} ${y} q18 -4 24 -26 q-16 2 -28 16 q6 6 4 10Z" fill="#c98a2e" stroke="#ffd97a" stroke-width="1.4"/>`;
   }).join('');
   const deer = `<g fill="#0c1a10" stroke="#e8a33d" stroke-width="1.6">
     <path d="M84 292 q16 -12 34 -6 l10 -16 q3 8 0 14 l8 4 -6 5 -10 -2 q-4 12 -14 16 l2 14 -6 0 -6 -12 q-12 2 -18 -4 l-4 14 -6 0 2 -18 q-6 -6 14 -9Z"/>
@@ -320,9 +320,9 @@ export function gununganSVG(cls = '') {
   return `<svg viewBox="0 0 300 340" class="gunungan ${cls}" aria-hidden="true">
     ${flameEdge}
     <path d="M150 4 Q206 88 240 190 Q264 266 280 332 L20 332 Q36 266 60 190 Q94 88 150 4Z"
-      fill="#1d1005" stroke="#e8a33d" stroke-width="3.6"/>
+      fill="#3a2110" stroke="#f2c14e" stroke-width="3.6"/>
     <path d="M150 28 Q194 104 222 194 Q242 260 254 316 L46 316 Q58 260 78 194 Q106 104 150 28Z"
-      fill="#2b1808" stroke="#f2c14e" stroke-width="1.8" opacity=".96"/>
+      fill="#4a2c10" stroke="#ffd97a" stroke-width="1.8" opacity=".96"/>
     <circle cx="150" cy="66" r="17" fill="#ffd97a" opacity=".92"/>
     <circle cx="150" cy="66" r="24" fill="none" stroke="#f2c14e" stroke-width="2" stroke-dasharray="4 5"/>
     <path d="M150 332 Q143 244 150 156 Q154 112 150 84" stroke="#7a4a1e" stroke-width="9" fill="none"/>
@@ -363,19 +363,22 @@ export function intentIcon(type) {
 export function cardArtSVG(c) {
   const col = ALIRAN_COLOR[c.aliran] || '#f2c14e';
   const seed = [...c.id].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+  const scene = {
+    api: `<path d="M8 82 Q18 52 30 66 Q34 40 48 58 Q54 26 68 52 Q82 34 92 82Z" fill="#8a2118" opacity=".8"/><path d="M20 82 Q30 58 42 70 Q50 46 60 68 Q72 54 82 82Z" fill="#ff7a45" opacity=".85"/><path d="M36 82 Q46 64 54 74 Q62 62 68 82Z" fill="#ffd97a"/>`,
+    bayangan: `<circle cx="74" cy="22" r="13" fill="#e8ddff"/><circle cx="68" cy="18" r="11" fill="#241533"/><path d="M6 82 Q26 58 44 72 Q62 54 94 82Z" fill="#35235e"/><path d="M14 70 Q34 52 52 64 Q70 50 88 66" stroke="#9a86ff" stroke-width="3" fill="none"/>`,
+    bumi: `<path d="M2 82 L30 34 L46 58 L60 28 L98 82Z" fill="#3a4a1e"/><path d="M30 34 L38 48 L30 54 L23 46Z M60 28 L69 44 L60 50 L52 42Z" fill="#e8f0c8"/><path d="M8 82 Q30 70 50 78 Q72 68 94 82Z" fill="#7ab648"/>`,
+    angin: `<path d="M6 34 Q34 16 58 30 Q78 42 94 26 M4 56 Q32 40 56 52 Q78 62 96 48 M12 74 Q38 62 62 70" stroke="#3fd2c0" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"/><path d="M70 18 q14 -8 20 4 q-12 8 -20 -4Z" fill="#bff5ec"/>`,
+  }[c.aliran] || '';
   const emblem = {
-    attack: `<path d="M50 6 Q61 30 56 54 L63 80 L50 71 L37 80 L44 54 Q39 30 50 6Z" fill="${col}" stroke="#fff2c8" stroke-width="1.4"/><path d="M31 63 L69 63 L64 74 L36 74Z" fill="#f2c14e"/>`,
-    skill: `<path d="M50 7 L81 20 L76 53 Q68 74 50 83 Q32 74 24 53 L19 20Z" fill="none" stroke="${col}" stroke-width="5"/><path d="M50 22 L66 30 L63 51 Q59 64 50 68 Q41 64 37 51 L34 30Z" fill="${col}" opacity=".85"/>`,
-    power: `<path d="M50 4 Q68 28 60 47 Q54 37 50 30 Q46 43 39 49 Q32 26 50 4Z" fill="${col}" stroke="#fff2c8" stroke-width="1.2"/><circle cx="50" cy="64" r="13" fill="none" stroke="#f2c14e" stroke-width="4"/><circle cx="50" cy="64" r="4" fill="#f2c14e"/>`,
+    attack: `<path d="M50 4 Q63 30 57 54 L65 82 L50 72 L35 82 L43 54 Q37 30 50 4Z" fill="${col}" stroke="#fff2c8" stroke-width="1.6"/><path d="M29 64 L71 64 L65 76 L35 76Z" fill="#f2c14e"/>`,
+    skill: `<path d="M50 5 L83 19 L77 54 Q69 76 50 85 Q31 76 23 54 L17 19Z" fill="#140b04" fill-opacity=".45" stroke="${col}" stroke-width="5.5"/><path d="M50 21 L67 30 L64 52 Q60 66 50 70 Q40 66 36 52 L33 30Z" fill="${col}" opacity=".9"/>`,
+    power: `<circle cx="50" cy="42" r="30" fill="none" stroke="${col}" stroke-width="5"/><circle cx="50" cy="42" r="18" fill="none" stroke="#f2c14e" stroke-width="3"/><path d="M50 4 L55 18 L50 13 L45 18Z M50 80 L55 66 L50 71 L45 66Z M12 42 L26 47 L21 42 L26 37Z M88 42 L74 47 L79 42 L74 37Z" fill="${col}"/><circle cx="50" cy="42" r="6" fill="#fff2c8"/>`,
   }[c.type] || `<circle cx="50" cy="42" r="30" fill="none" stroke="${col}" stroke-width="5"/>`;
   return `<svg viewBox="0 0 100 86" class="card-art" aria-hidden="true">
-    <defs><radialGradient id="ca${seed}" cx=".5" cy=".38" r=".75">
-      <stop offset="0" stop-color="${col}" stop-opacity=".5"/><stop offset="1" stop-color="${col}" stop-opacity=".06"/>
+    <defs><radialGradient id="ca${seed}" cx=".5" cy=".34" r=".8">
+      <stop offset="0" stop-color="${col}" stop-opacity=".62"/><stop offset="1" stop-color="${col}" stop-opacity=".1"/>
     </radialGradient></defs>
-    <rect x="2" y="2" width="96" height="82" rx="9" fill="url(#ca${seed})"/>
-    <path d="M50 8 Q66 30 74 56 Q78 70 80 80 L20 80 Q22 70 26 56 Q34 30 50 8Z" fill="#140b04" opacity=".55"/>
-    <path d="M50 16 Q62 34 68 54 M50 16 Q38 34 32 54 M50 80 L50 30" stroke="${col}" stroke-width="1.6" fill="none" opacity=".65"/>
-    <path d="M6 78 L94 78" stroke="#7ab648" stroke-width="4"/>
-    <path d="M14 78 L14 72 M30 78 L30 72 M46 78 L46 72 M62 78 L62 72 M78 78 L78 72" stroke="#3a5a2e" stroke-width="3"/>
-    ${emblem}${pierce(seed, 10, 90, 6, 76, 18, col, 1.35)}</svg>`;
+    <rect x="1" y="1" width="98" height="84" rx="9" fill="url(#ca${seed})"/>
+    <path d="M50 6 Q67 30 75 58 Q79 71 81 82 L19 82 Q21 71 25 58 Q33 30 50 6Z" fill="#140b04" opacity=".38"/>
+    ${scene}${emblem}${pierce(seed, 8, 92, 5, 78, 22, '#fff2c8', 1.3)}</svg>`;
 }
