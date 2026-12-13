@@ -1,6 +1,6 @@
 // DALANG autoplay: pool asserts, 1000 heuristic full runs, determinism, echo projection.
 import { assertPools, CARD_POOL, FOE_POOL, DALANGS } from '../game/src/data.js';
-import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon, useSembunyiBayang, playEchoes, useBangkitBayang, bangkitTarget, useTundaLakon } from '../game/src/engine.js';
+import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon, useSembunyiBayang, playEchoes, useBangkitBayang, bangkitTarget, useTundaLakon, useCerminKelir, incomingIntent } from '../game/src/engine.js';
 import { makeRng } from '../game/src/random.js';
 
 assertPools();
@@ -31,6 +31,7 @@ function botBattle(S, rng) {
     if (!S.padamUsed && S.hp < 26 && S.echoQueue.length >= 3 && S.currentFoes.some((f) => f.alive && f.boss)) usePadamLampu(S); // snuff the lamp for cover when low
     if (!S.tukarUsed && S.hand.length >= 3 && S.hand.every((c) => c.cost > S.lampOil) && S.currentFoes.some((f) => f.alive && f.boss)) { if (useTukarLakon(S, rng).ok) continue; } // swap a dead hand, play the new one
     { const proj = playEchoProjection(S); const alive = S.currentFoes.filter((f) => f.alive && f.hp > 0); if (!S.sembunyiUsed && !S.echoHeld && S.echoQueue.length >= 3 && alive.some((f) => f.boss) && proj.dmg < Math.min(...alive.map((f) => f.hp)) && S.hp > 35) useSembunyiBayang(S); } // hide a fat queue vs boss, strike harder later
+    if (!S.cerminUsed && incomingIntent(S) >= 12 && S.hp < 45 && S.currentFoes.some((f) => f.alive && f.boss)) useCerminKelir(S); // mirror a boss slam back
     { const alive = S.currentFoes.filter((f) => f.alive && f.hp > 0); const incoming = alive.reduce((a, f) => { const it = f.intents[S.battleTurn % f.intents.length]; return a + (it && (it.type === 'attack' || it.type === 'aoe') ? it.value : 0); }, 0); if (!S.tundaUsed && alive.some((f) => f.boss) && incoming >= 10 && S.hp - Math.max(0, incoming - (S.block || 0)) < 40) useTundaLakon(S); } // hold the puppets through a boss intent
     if (!S.tumbalUsed && S.hp > 30 && S.lampOil === 0 && S.currentFoes.some((f) => f.boss && f.alive)) useTumbal(S, rng); // burn HP for tempo when starved
     if ((S.crescendo || 0) >= 2) useFinale(S, rng); // ring the saron when charged
@@ -299,4 +300,23 @@ if (softlocks > 0) process.exit(1);
   const controlOk = hpBefore - S.hp === 14;
   console.log(`tunda lakon: noFoesRefused=${noFoesRefused} held/noDmg=${heldOk} once=${onceRefused} controlDmg14=${controlOk} ${noFoesRefused&&heldOk&&onceRefused&&controlOk?'OK':'FAIL'}`);
   if (!(noFoesRefused && heldOk && onceRefused && controlOk)) process.exit(1);
+}
+
+// cermin kelir exactness: defend intent refused, attack intent -> block absorbs, half reflects, once
+{
+  const rng = makeRng(107);
+  const S = createRunState(107, 'bima', 'campaign', 0);
+  initBattle(S, rng, [FOE_POOL[0].id], false);
+  S.currentFoes[0].intents = [{ type: 'defend', value: 10 }];
+  S.battleTurn = 1;
+  const defendRefused = useCerminKelir(S).ok === false && !S.cerminUsed && incomingIntent(S) === 0;
+  S.currentFoes[0].intents = [{ type: 'attack', value: 16 }];
+  S.hp = 40; S.block = 0; S.hand = []; S.echoQueue = [];
+  const foeHp = S.currentFoes[0].hp;
+  const r = useCerminKelir(S);
+  endTurn(S, rng);
+  const mirrorOk = r.ok && r.incoming === 16 && S.hp === 32 && foeHp - S.currentFoes[0].hp === 8 && !S.mirrorArmed;
+  const onceRefused = useCerminKelir(S).ok === false;
+  console.log(`cermin kelir: defendRefused=${defendRefused} mirror/block/reflect8=${mirrorOk} once=${onceRefused} ${defendRefused&&mirrorOk&&onceRefused?'OK':'FAIL'}`);
+  if (!(defendRefused && mirrorOk && onceRefused)) process.exit(1);
 }

@@ -40,6 +40,9 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
   card into hand at 0 oil; it exhausts after play. Recursion, timed.
 - **Tunda Lakon** — once per battle, hold the puppets still: every foe
   skips its intent at the end of this turn while your echoes still strike.
+- **Cermin Kelir** — once per act, mirror the screen: this turn's
+  incoming attack intent splits: half becomes your block, half reflects
+  into the attacker. Read the intent; the button previews the exact total.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 

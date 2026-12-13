@@ -15,7 +15,7 @@ export const VERSES = [
 export function chooseVerse(state, id) {
   const v = VERSES.find((x) => x.id === id);
   if (!v) return { ok: false, reason: 'no verse' };
-  state.verse = v.id; state.verseTurn = -1;
+  state.verse = v.id; state.verseTurn = -1; state.cerminUsed = false; // new act, mirror polished
   state.stats.verses = (state.stats.verses || 0) + 1;
   return { ok: true, verse: v };
 }
@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false, tundaUsed: false, foeDelayed: false,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false, tundaUsed: false, foeDelayed: false, cerminUsed: false, mirrorArmed: false,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -131,6 +131,7 @@ export function initBattle(state, rng, foeIds, boss) {
   state.bangkitUsed = false;
   state.tundaUsed = false;
   state.foeDelayed = false;
+  state.mirrorArmed = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -255,6 +256,19 @@ export function endTurn(state, rng) {
   // foe intents act (Tunda Lakon: the whole scene waits one turn)
   const delayed = state.foeDelayed;
   state.foeDelayed = false;
+  // Cermin Kelir: mirror the incoming attack intent as block, reflect half back
+  let mirrorReflect = [];
+  if (state.mirrorArmed && !delayed) {
+    state.mirrorArmed = false;
+    for (const foe of state.currentFoes) {
+      if (!foe.alive) continue;
+      const intent = foe.intents[state.battleTurn % foe.intents.length];
+      if (intent && (intent.type === 'attack' || intent.type === 'aoe')) {
+        state.block = (state.block || 0) + Math.ceil(intent.value / 2);
+        mirrorReflect.push({ foe, dmg: Math.ceil(intent.value / 2) });
+      }
+    }
+  } else if (state.mirrorArmed) state.mirrorArmed = false;
   for (const foe of delayed ? [] : state.currentFoes) {
     if (!foe.alive) continue;
     if (foe.block > 0) foe.block = 0;
@@ -283,6 +297,13 @@ export function endTurn(state, rng) {
       if (hpPct <= 0.33 && foe.phase < 3) { foe.phase = 3; foe.intents = [{ type: 'aoe', value: Math.ceil(intent.value * 1.5) }, { type: 'attack', value: Math.ceil(intent.value * 1.2) }]; }
       else if (hpPct <= 0.66 && foe.phase < 2) { foe.phase = 2; foe.intents = [{ type: 'attack', value: Math.ceil(intent.value * 1.3) }, { type: 'defend', value: Math.ceil(intent.value * 0.8) }]; }
     }
+  }
+  for (const r of mirrorReflect) {
+    if (!r.foe.alive) continue;
+    r.foe.hp -= r.dmg;
+    state.stats.damageDealt += r.dmg;
+    state.stats.mirrorDmg = (state.stats.mirrorDmg || 0) + r.dmg;
+    if (r.foe.hp <= 0) r.foe.alive = false;
   }
   // status tick on player
   (state.statusEffects || []).forEach((se) => {
@@ -535,4 +556,30 @@ export function useTundaLakon(state) {
   state.foeDelayed = true;
   state.stats.tunda = (state.stats.tunda || 0) + 1;
   return { ok: true, delayed: alive.length };
+}
+
+// Cermin Kelir (Mirror the Screen): once per act, tilt a mirror behind the
+// kelir — half of this turn's incoming attack intent becomes your block, and the
+// other half (rounded up) reflects back into each attacker. A read-the-intent decision:
+// mirror a boss slam and the foe wounds itself, mirror a defend turn and the
+// mirror shows nothing. The button previews the exact incoming total.
+export function incomingIntent(state) {
+  let total = 0;
+  for (const foe of state.currentFoes || []) {
+    if (!foe.alive || foe.hp <= 0) continue;
+    const intent = foe.intents[state.battleTurn % foe.intents.length];
+    if (intent && (intent.type === 'attack' || intent.type === 'aoe')) total += intent.value;
+  }
+  return total;
+}
+export function useCerminKelir(state) {
+  if (state.cerminUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  const incoming = incomingIntent(state);
+  if (!incoming) return { ok: false, reason: 'no attack intent' };
+  if (state.mirrorArmed) return { ok: false, reason: 'already armed' };
+  state.cerminUsed = true;
+  state.mirrorArmed = true;
+  state.stats.cermin = (state.stats.cermin || 0) + 1;
+  return { ok: true, incoming, reflect: Math.ceil(incoming / 2) };
 }

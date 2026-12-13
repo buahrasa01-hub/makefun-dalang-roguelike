@@ -1,6 +1,6 @@
 // DALANG ui: menu, battle (echo queue + lamp stance), map, codex, shop, rest, events.
 import { CARD_POOL, PUSAKA_POOL, FOE_POOL, BOSS_POOL, EVENT_POOL, JAMU_POOL, DALANGS, MODES, assertPools } from './data.js';
-import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS, useFinale, FINALE_COST, FINALE_DMG, VERSES, chooseVerse, useTumbal, TUMBAL_HP, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, PADAM_BLOCK, useTukarLakon, useSembunyiBayang, useBangkitBayang, bangkitTarget, useTundaLakon } from './engine.js';
+import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS, useFinale, FINALE_COST, FINALE_DMG, VERSES, chooseVerse, useTumbal, TUMBAL_HP, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, PADAM_BLOCK, useTukarLakon, useSembunyiBayang, useBangkitBayang, bangkitTarget, useTundaLakon, useCerminKelir, incomingIntent } from './engine.js';
 import { makeRng, dailySeed } from './random.js';
 import { puppetSVG, lampSVG, batikStrip, gununganSVG, cardArtSVG, ALIRAN_COLOR, intentIcon, familyInfo } from './render.js';
 import { sfx, startAudio, toggleMute, isMuted, setMood } from './audio.js';
@@ -61,6 +61,7 @@ function act(name, arg) {
   else if (name === 'sembunyi') doSembunyi();
   else if (name === 'bangkit') doBangkit();
   else if (name === 'tunda') doTunda();
+  else if (name === 'cermin') doCermin();
   else if (name === 'verse') { chooseVerse(S, arg); const v=VERSES.find(x=>x.id===arg); logMsg=`♪ ${v.name} carries Act ${S.act+1}.`; screen='map'; save(); render(); }
   else if (name === 'pos') { setLampPosition(S, arg); sfx('lamp'); logMsg = `Lamp ${arg}: echoes ${Math.round(LAMP_POSITIONS[arg].echoMult * 100)}%`; save(); render(); }
   else if (name === 'reward') pickReward(+arg);
@@ -110,7 +111,7 @@ function renderMenu() {
     <div class="aliran-badge" style="border-color:${ALIRAN_COLOR[d.aliran]};color:${ALIRAN_COLOR[d.aliran]}">${esc(d.aliran).toUpperCase()}</div><h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
   frame(`${gununganSVG('menu-gunungan')}<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
   <div class="tagline">Every card is the shadow of your deed — it returns to collect next turn. Move the lamp, and the past changes shape.</div>
-  <div class="mech-strip"><span>◆ Echo</span><span>🔔 Saron 9 AoE</span><span>♪ Beat 3 aliran</span><span>🎵 Sinden Verse</span><span>🪔 Tumbal −4 HP</span><span>🪞 Kelir: NOW</span><span>👥 Bayang: twin</span><span>🌑 Padam: burn</span><span>🎭 Tukar: redraw+1</span><span>🌘 Sembunyi: hold+1</span><span>🪦 Bangkit: raise</span><span>⏳ Tunda: skip intent</span></div>
+  <div class="mech-strip"><span>◆ Echo</span><span>🔔 Saron 9 AoE</span><span>♪ Beat 3 aliran</span><span>🎵 Verse</span><span>🪔 Tumbal −4 HP</span><span>🪞 Kelir: NOW</span><span>👥 Bayang: twin</span><span>🌑 Padam: burn</span><span>🎭 Tukar: redraw+1</span><span>🌘 Sembunyi: hold+1</span><span>🪦 Bangkit: raise</span><span>⏳ Tunda: skip</span><span>🔮 Cermin: reflect</span></div>
   <div class="dalang-row">${cards}</div>
   <div class="menu-bar">
     <select id="mode">${MODES.map((m) => `<option value="${m.id}" ${selMode === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
@@ -142,6 +143,7 @@ function renderHow() {
   <p><b>Sembunyi Bayang:</b> once per battle, hide the whole Shadow Echo queue behind the kelir for one extra turn — it does not fire next turn, and every hidden shadow gains +1 strength before it strikes. Stack it with next turn's cards, twin it, then Kelir Balik for one huge strike — at the price of eating this turn's intent with no echo help. The button sits under Padam Lampu in the echo panel.</p>
   <p><b>Bangkit Bayang:</b> once per battle, raise your strongest discarded card back into hand at 0 oil — it exhausts after you play it. Spend it on the finisher you already burned, or hold it for the boss phase where that card, echoed, ends the fight. The button sits under Sembunyi Bayang in the echo panel and names the card it will raise.</p>
   <p><b>Tunda Lakon:</b> once per battle, hold the puppets still — every foe skips its intent at the end of this turn (no attack, defend, buff or phase shift), while your shadows still echo at dawn. Spend it to live through a boss phase intent and let the echo queue land. The button sits in the battle bar beside Tukar Lakon.</p>
+  <p><b>Cermin Kelir:</b> once per act, tilt a mirror behind the screen — half of this turn's incoming attack intent becomes your block, and the other half reflects back into each attacker. Read the intent first: mirror a boss slam and the foe wounds itself; the button previews the exact incoming total and refuses a defend turn.</p>
   <p><b>Lamp Position (A/S/D):</b> Dekat = echoes 90%, −1 oil. Tengah = 60%. Jauh = 35%, +1 oil and draw. Your shadow length on the kelir follows the lamp.</p>
   <p>Click a card (or keys 1–9) to play it on the first living foe; click a foe first to aim. Space ends the turn. Draft cards, buy pusaka and jamu, rest or Tempa-forge upgrades, and cross 3 acts of 15 floors — the boss gate ends each act and the run.</p>
   <p>Modes: Campaign, Daily Seed, Endless Kelir, Tantangan modifiers, Boss Rush. Ten Tingkat Lampu ascensions raise foe strength.</p></div>
@@ -211,9 +213,10 @@ function renderBattle() {
   <div class="battle-bar">
     <div class="piles"><span>Draw ${S.drawPile.length}</span><span>Discard ${S.discardPile.length}</span><span>Exhaust ${S.exhaustPile.length}</span>
     <span>${S.jamu.map((j, i) => `<button class="btn small" data-act="jamu" data-arg="${i}" title="${esc(j.desc)}">${esc(j.name)}</button>`).join(' ')}</span></div>
-    <span class="finale-wrap"><button class="btn tunda" data-act="tunda" ${S.tundaUsed ? 'disabled' : ''} title="Once per battle: every foe skips its intent at the end of this turn">⏳ Tunda Lakon${S.tundaUsed ? (S.foeDelayed ? ' · foes held' : ' · spent') : ' — foes skip intent'}</button></span>
+    <span class="finale-wrap"><button class="btn cermin" data-act="cermin" ${S.cerminUsed || !incomingIntent(S) ? 'disabled' : ''} title="Once per act: half the incoming attack becomes block, half reflects back">🔮 Cermin Kelir${S.cerminUsed ? (S.mirrorArmed ? ' · mirror set' : ' · spent') : incomingIntent(S) ? ` — mirror ${incomingIntent(S)}` : ' — no attack'}</button></span>
+    <span class="finale-wrap"><button class="btn tunda" data-act="tunda" ${S.tundaUsed ? 'disabled' : ''} title="Once per battle: every foe skips its intent at the end of this turn">⏳ Tunda Lakon${S.tundaUsed ? (S.foeDelayed ? ' · foes held' : ' · spent') : ' — skip intent'}</button></span>
     <span class="finale-wrap"><button class="btn tukar" data-act="tukar" ${S.tukarUsed || S.hand.length < 2 ? 'disabled' : ''} title="Once per battle: discard your whole hand and draw that many +1">🎭 Tukar Lakon${S.tukarUsed ? ' · spent' : ` — redraw ${S.hand.length}+1`}</button></span>
-    <span class="finale-wrap"><button class="btn tumbal" data-act="tumbal" ${S.tumbalUsed || S.hp <= TUMBAL_HP ? 'disabled' : ''} title="Once per battle: burn ${TUMBAL_HP} HP for +2 oil, draw 1, +1 saron charge">🪔 Tumbal Lampu −${TUMBAL_HP} HP${S.tumbalUsed ? ' · spent' : ' = +2 oil, draw, charge'}</button></span>
+    <span class="finale-wrap"><button class="btn tumbal" data-act="tumbal" ${S.tumbalUsed || S.hp <= TUMBAL_HP ? 'disabled' : ''} title="Once per battle: burn ${TUMBAL_HP} HP for +2 oil, draw 1, +1 saron charge">🪔 Tumbal Lampu −${TUMBAL_HP} HP${S.tumbalUsed ? ' · spent' : ' = +2 oil, charge'}</button></span>
     <span class="finale-wrap"><button class="btn finale ${(S.crescendo||0)>=FINALE_COST?'ready':''}" data-act="finale" ${(S.crescendo||0)>=FINALE_COST?'':'disabled'}>🔔 Saron Finale ${'●'.repeat(S.crescendo||0)}${'○'.repeat(3-(S.crescendo||0))} · ${FINALE_DMG} AoE+burn</button></span>
     <button class="btn primary" data-act="endturn" style="font-size:20px;padding:14px 34px">End Turn ⏎</button>
   </div>
@@ -313,6 +316,13 @@ function doTunda() {
   if (!res.ok) { logMsg = res.reason === 'no foes' ? 'No foes left to hold.' : 'Tunda Lakon already spent this battle.'; renderBattle(); return; }
   sfx('echo'); bannerMsg = '⏳ TUNDA LAKON';
   logMsg = `The puppets freeze: ${res.delayed} foe(s) skip their intent this turn — your shadows still echo at dawn.`;
+  save(); renderBattle();
+}
+function doCermin() {
+  const res = useCerminKelir(S);
+  if (!res.ok) { logMsg = res.reason === 'no attack intent' ? 'No attack intent to mirror this turn.' : 'Cermin Kelir already spent this act.'; renderBattle(); return; }
+  sfx('echo'); bannerMsg = '🔮 CERMIN KELIR';
+  logMsg = `The mirror tilts: ${res.incoming} incoming splits: half block, half reflects into the attacker.`;
   save(); renderBattle();
 }
 function doEndTurn() {
@@ -579,6 +589,7 @@ function shotScene(shot) {
   S.lampForecast = ['bright', 'dim', 'bright']; S.lampPosition = 'dekat';
   S.currentFoes[0].hp = Math.ceil(S.currentFoes[0].maxHp * 0.55);
   S.currentFoes[0].statusEffects = [{ s: 'burn', n: 3 }, { s: 'vuln', n: 2 }]; S.currentFoes[0].phase = 2;
+  S.currentFoes[0].intents = [{ type: 'attack', value: 12 }, { type: 'defend', value: 10 }, { type: 'buff', value: 6 }, { type: 'attack', value: 16 }];
   S.echoQueue = [
     { name: S.hand[0]?.name || 'Menikam Bayangan', ops: [{ t: 'dmg', n: 9 }], strength: 1 },
     { name: 'Perisai Kelir', ops: [{ t: 'blk', n: 8 }], strength: 1 },
