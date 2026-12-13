@@ -436,3 +436,24 @@ h1.title{font-size:72px}
 .hpbar .echo-seg{z-index:2;border-left:2px solid #fff}
 .hpbar span{z-index:3}
 .foe.boss .puppet{height:226px}
+
+/* ===== v11: boss phase pips, node labels, cover drama ===== */
+.phase-pips{display:inline-flex;gap:4px;margin-left:10px;vertical-align:middle}
+.phase-pips i{width:22px;height:8px;border-radius:99px;background:#3a2110;border:1.5px solid #ffd97a88;display:block}
+.phase-pips i.on{background:linear-gradient(90deg,#ff6b5e,#ffd97a);box-shadow:0 0 12px #ff6b5eaa}
+.phase-tag{display:inline-block;margin-left:8px;font-size:11px;font-weight:bold;letter-spacing:2px;color:#ffd97a;background:#8a2118;border:1.5px solid #ffd97a;border-radius:999px;padding:2px 9px;vertical-align:middle}
+.foe-name{font-size:21px;text-shadow:0 2px 8px #000}
+.node-label{position:absolute;top:50px;left:50%;transform:translateX(-50%);font-size:10.5px;font-weight:bold;letter-spacing:1.5px;color:#170d05;background:#ffd97a;border-radius:999px;padding:2px 8px;white-space:nowrap;box-shadow:0 4px 10px #0009}
+.map-node{overflow:visible}
+.mech-strip span{font-size:14px}
+.card.legend{box-shadow:0 0 0 2px #ffd97a,0 0 30px #e8a33d88,0 14px 30px #000b}
+.card.epic{box-shadow:0 0 0 2px #9a86ff,0 0 24px #9a86ff66,0 14px 30px #000b}
+.card.rare{box-shadow:0 0 0 1.5px #35c9a7aa,0 12px 26px #000a}
+.echo-ghosts{opacity:.5;filter:blur(.4px)}
+.arena{box-shadow:inset 0 0 90px #000c,0 18px 44px #000a;border:3px solid #e8a33d;border-radius:18px;overflow:hidden}
+.reward-strip .pusaka-won{font-size:16px;font-weight:bold;padding:8px 20px;box-shadow:0 0 22px #9a86ff88}
+.dalang-card::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 34%,#ffd97a33,transparent 55%);pointer-events:none}
+h1.title{color:#ffd97a;text-shadow:0 3px 0 #7a4a1e,0 0 44px #e8a33dcc,0 10px 28px #000}
+
+.phase-tag{display:none}
+.foe-name{white-space:nowrap}

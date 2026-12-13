@@ -98,7 +98,7 @@ function renderMenu() {
     <div class="aliran-badge" style="border-color:${ALIRAN_COLOR[d.aliran]};color:${ALIRAN_COLOR[d.aliran]}">${esc(d.aliran).toUpperCase()}</div><h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
   frame(`${gununganSVG('menu-gunungan')}<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
   <div class="tagline">Every card is the shadow of your deed — it returns to collect next turn. Move the lamp, and the past changes shape.</div>
-  <div class="mech-strip"><span>◆ Shadow Echo repeats every card</span><span>◆ Lamp Flicker forecast</span><span>◆ Move the lamp, bend the past</span></div>
+  <div class="mech-strip"><span>◆ Shadow Echo repeats every card</span><span>◆ Lamp Flicker forecast</span><span>◆ Move the lamp, bend the past</span><span>◆ 3 acts · 15 three-phase bosses</span></div>
   <div class="dalang-row">${cards}</div>
   <div class="menu-bar">
     <select id="mode">${MODES.map((m) => `<option value="${m.id}" ${selMode === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
@@ -142,7 +142,7 @@ function foeHTML(f, i, echoDmg = 0) {
   return `<div class="foe ${f.boss ? 'boss' : ''} ${f.alive ? 'targetable' : 'dead'}" data-foe="${i}">
     ${f.alive ? `<div class="intent ${intent.type}">${intentIcon(intent.type)} ${intent.value}<small>${intent.type}${f.boss ? ` · phase ${f.phase || 1}/3` : ''}</div>` : ''}
     ${puppetSVG({ family: f.family ?? (i + 2), flip: true })}
-    <div class="foe-name">${esc(f.name)}</div>
+    <div class="foe-name">${esc(f.name)}${f.boss?`<span class="phase-pips">${[1,2,3].map(n=>`<i class="${n<=(f.phase||1)?'on':''}"></i>`).join('')}</span><span class="phase-tag">PHASE ${f.phase||1}/3</span>`:''}</div>
     <div class="hpbar"><i style="width:${pct}%"></i>${echoPct ? `<u class="echo-seg" style="left:${pct - echoPct}%;width:${echoPct}%"></u><em class="echo-tag">echo −${echoDmg}</em>` : ''}<span>${Math.max(0, f.hp)}/${f.maxHp}${f.block ? ` · block ${f.block}` : ''}</span></div>
     <div class="status-row">${esc(statuses)}</div></div>`;
 }
@@ -274,7 +274,7 @@ function renderMap() {
   const nodeHTML = nodes.map((n) => {
     const p = pos(n), idx = S.map.indexOf(n);
     const cls = (n.id === S.nodeId ? 'current ' : '') + (n.visited ? 'done' : avail.has(n.id) ? 'avail' : '');
-    return `<div class="map-node type-${n.type} ${cls} ${n.type === 'boss' ? 'boss' : ''}" style="left:${p.x}px;top:${p.y}px" ${avail.has(n.id) ? `data-act="node" data-arg="${idx}"` : ''} title="${n.type}">${NODE_ICON[n.type]}${n.id === S.nodeId ? '<span class="you-pin">YOU</span>' : ''}</div>`;
+    return `<div class="map-node type-${n.type} ${cls} ${n.type === 'boss' ? 'boss' : ''}" style="left:${p.x}px;top:${p.y}px" ${avail.has(n.id) ? `data-act="node" data-arg="${idx}"` : ''} title="${n.type}">${NODE_ICON[n.type]}${avail.has(n.id)?`<span class="node-label">${n.type.toUpperCase()}</span>`:''}${n.id === S.nodeId ? '<span class="you-pin">YOU</span>' : ''}</div>`;
   }).join('');
   frame(`${topbar(`<span class="pill">180 rooms · Act ${S.act + 1} of 3</span>`)}
   <h2 style="text-align:center;font-size:30px;margin-top:4px">Kelir Map — Act ${S.act + 1}: ${['The Village Screen', 'The River of Shadows', 'The Last Lamp'][S.act]}</h2>
