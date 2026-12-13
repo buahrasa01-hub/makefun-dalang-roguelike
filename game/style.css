@@ -389,3 +389,50 @@ h1.title{font-size:72px}
 /* v9b fit */
 .map-legend{right:118px}
 .hero-wrap .puppet{height:240px}
+
+/* ===== v10: unclipped puppets, readable lamp, echo HP segment, slim gate ===== */
+.arena{height:356px}
+.hero-wrap{left:22px;bottom:8px;width:224px}
+.hero-wrap .puppet{height:222px}
+.foes{right:22px;bottom:8px}
+.foe.boss{width:278px}
+.foe.boss .puppet{height:232px}
+.foe .puppet{height:222px}
+.intent{top:2px;font-size:26px;padding:3px 16px}
+.echo-ghosts{left:196px;bottom:30px}
+.echo-ghosts .puppet{height:176px}
+.lamp-panel{transform:scale(.74);left:8px;top:4px}
+.turn-timeline{left:auto;right:196px;transform:none;top:8px;padding:5px 12px}
+.turn-timeline .tl{font-size:13.5px}
+.turn-timeline .tl.echo{font-size:15px}
+.echo-strike{left:316px;top:40px;width:500px}
+.echo-queue{left:252px;bottom:10px;min-width:226px;background:#1d1230e8}
+.echo-queue .echo-item b{color:#c9a6ff;white-space:nowrap}
+.echo-queue .proj b{color:#ffd97a;font-size:17px}
+.hpbar .echo-seg{position:absolute;top:0;height:100%;background:repeating-linear-gradient(45deg,#9a86ff 0 6px,#6b5ca5 6px 12px);opacity:.95}
+.hpbar .echo-tag{position:absolute;right:2px;top:-19px;font-style:normal;font-size:11px;font-weight:bold;letter-spacing:1px;color:#e8ddff;background:#3a235e;border:1px solid #c9a6ff;border-radius:999px;padding:1px 8px;z-index:3}
+.foe .hpbar{overflow:visible}
+.foe .hpbar i{border-radius:6px 0 0 6px}
+.hand{height:182px}
+.card{height:172px}
+/* menu: chosen dalang steps forward */
+.dalang-card.sel{transform:translateY(-10px) scale(1.035);z-index:3}
+.dalang-card .puppet{height:206px}
+.screen>.menu-gunungan{opacity:.46}
+.mech-strip span{font-size:15px;padding:6px 16px}
+/* map: slim gate reveals nodes, choices pop */
+.boss-gate-panel{width:74px;right:8px;top:58px;bottom:20px}
+.boss-gate-panel b{font-size:42px}
+.boss-gate-panel span{font-size:16px}
+.map-node.boss{opacity:.55}
+.map-legend{right:94px}
+.map-node.avail{transform:scale(1.12)}
+/* reward: pusaka named, cards taller */
+.reward-strip .pusaka-won{background:#3a235e}
+.reward-panel .choice-row .card{height:238px}
+.reward-flank{opacity:.72}
+/* v10b: intent clear of boss crown, echo segment above hp fill */
+.intent{left:76%;top:14px}
+.hpbar .echo-seg{z-index:2;border-left:2px solid #fff}
+.hpbar span{z-index:3}
+.foe.boss .puppet{height:226px}

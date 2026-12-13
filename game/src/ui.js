@@ -134,28 +134,35 @@ function cardHTML(c, idx = -1) {
     <div class="art">${cardArtSVG(c)}</div>
     <p>${esc(c.desc)}</p><div class="echo-foot">↩ ECHO ${S ? '×' + Math.round(LAMP_POSITIONS[S.lampPosition].echoMult * 100) + '%' : 'next turn'}</div>${idx >= 0 ? `<span class="key">${idx + 1}</span>` : ''}</div>`;
 }
-function foeHTML(f, i) {
+function foeHTML(f, i, echoDmg = 0) {
   const intent = f.intents[S.battleTurn % f.intents.length] || { type: 'attack', value: 0 };
   const pct = Math.max(0, Math.min(100, (f.hp / f.maxHp) * 100));
+  const echoPct = f.alive ? Math.max(0, Math.min(pct, (echoDmg / f.maxHp) * 100)) : 0;
   const statuses = (f.statusEffects || []).map((s) => `${s.s} ${s.n}`).join(' · ');
   return `<div class="foe ${f.boss ? 'boss' : ''} ${f.alive ? 'targetable' : 'dead'}" data-foe="${i}">
-    ${f.alive ? `<div class="intent ${intent.type}">${intentIcon(intent.type)} ${intent.value}<small>${intent.type}${f.boss ? ` · phase ${f.phase || 1}/3` : ''}</small></div>` : ''}
+    ${f.alive ? `<div class="intent ${intent.type}">${intentIcon(intent.type)} ${intent.value}<small>${intent.type}${f.boss ? ` · phase ${f.phase || 1}/3` : ''}</div>` : ''}
     ${puppetSVG({ family: f.family ?? (i + 2), flip: true })}
     <div class="foe-name">${esc(f.name)}</div>
-    <div class="hpbar"><i style="width:${pct}%"></i><span>${Math.max(0, f.hp)}/${f.maxHp}${f.block ? ` · ⛨${f.block}` : ''}</span></div>
+    <div class="hpbar"><i style="width:${pct}%"></i>${echoPct ? `<u class="echo-seg" style="left:${pct - echoPct}%;width:${echoPct}%"></u><em class="echo-tag">echo −${echoDmg}</em>` : ''}<span>${Math.max(0, f.hp)}/${f.maxHp}${f.block ? ` · block ${f.block}` : ''}</span></div>
     <div class="status-row">${esc(statuses)}</div></div>`;
 }
 function renderBattle() {
   const proj = playEchoProjection(S);
   const fc = S.lampForecast.map((f, i) => `<div class="fc ${f} ${i === 0 ? 'now' : ''}">${f === 'bright' ? '☀ Bright' : '☾ Dim'}<br>${i === 0 ? 'now' : '+' + i}</div>`).join('');
+  const mult = LAMP_POSITIONS[S.lampPosition].echoMult;
   const echoes = S.echoQueue.length
-    ? S.echoQueue.map((e) => `<div class="echo-item"><span>${esc(e.name)}</span><b>×${Math.round(LAMP_POSITIONS[S.lampPosition].echoMult * 100)}%</b></div>`).join('')
+    ? S.echoQueue.map((e) => {
+      const dmg = (e.ops || []).filter((o) => o.t === 'dmg').reduce((a, o) => a + Math.ceil(o.n * mult), 0);
+      const blk = (e.ops || []).filter((o) => o.t === 'blk').reduce((a, o) => a + Math.ceil(o.n * mult), 0);
+      const fx = [dmg ? `−${dmg} HP` : '', blk ? `+${blk} block` : ''].filter(Boolean).join(' · ') || 'status';
+      return `<div class="echo-item"><span>${esc(e.name)}</span><b>${fx}</b></div>`;
+    }).join('')
     : '<div class="echo-item"><span>No shadows queued</span></div>';
   const hoverProj = hoverCard ? (() => {
-    const dmg = hoverCard.ops.filter((o) => o.t === 'dmg').reduce((a, o) => a + Math.ceil(o.n * LAMP_POSITIONS[S.lampPosition].echoMult), 0);
-    const blk = hoverCard.ops.filter((o) => o.t === 'blk').reduce((a, o) => a + Math.ceil(o.n * LAMP_POSITIONS[S.lampPosition].echoMult), 0);
-    return `<div class="proj">Hover echo: ⚔${proj.dmg + dmg} ⛨${proj.blk + blk} next turn</div>`;
-  })() : `<div class="proj">Echoes next turn: ⚔${proj.dmg} ⛨${proj.blk}</div>`;
+    const dmg = hoverCard.ops.filter((o) => o.t === 'dmg').reduce((a, o) => a + Math.ceil(o.n * mult), 0);
+    const blk = hoverCard.ops.filter((o) => o.t === 'blk').reduce((a, o) => a + Math.ceil(o.n * mult), 0);
+    return `<div class="proj">With hover: <b>−${proj.dmg + dmg} HP</b> · +${proj.blk + blk} block</div>`;
+  })() : `<div class="proj">Next turn: <b>−${proj.dmg} HP</b> · +${proj.blk} block</div>`;
   const shadowW = { dekat: 340, tengah: 230, jauh: 140 }[S.lampPosition];
   setMood(S.currentFoes.some((f) => f.boss && f.alive) ? 'boss' : S.lampForecast[0]);
   frame(`${topbar()}
@@ -169,11 +176,11 @@ function renderBattle() {
     <div class="turn-timeline"><span class="tl now">▶ NOW · Turn ${S.battleTurn}</span><i>→</i><span class="tl echo">↩ ECHO −${proj.dmg} next turn</span><i>→</i><span class="tl lamp">${S.lampForecast.map((f) => f === 'bright' ? '☀' : '☾').join(' → ')} lamp</span></div>
     <div class="stage-spot hero-spot"></div><div class="stage-spot foe-spot"></div><div class="echo-dmg">ECHO<br><b>-${proj.dmg}</b><small>next turn</small></div><div class="hero-shadow" style="width:${shadowW}px"></div>
     <div class="hero-wrap">${puppetSVG({ hero: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}
-      <div class="hpbar"><i style="width:${(S.hp / S.maxHp) * 100}%"></i><span>${Math.max(0, S.hp)}/${S.maxHp}${S.block ? ` · ⛨${S.block}` : ''}</span></div>
+      <div class="hpbar"><i style="width:${(S.hp / S.maxHp) * 100}%"></i><span>${Math.max(0, S.hp)}/${S.maxHp}${S.block ? ` · block ${S.block}` : ''}</span></div>
       <div class="foe-name">${esc(DALANGS.find((d) => d.id === S.dalangId).name)} · Turn ${S.battleTurn}</div></div>
     <div class="echo-strike" aria-hidden="true"><svg viewBox="0 0 520 180"><defs><linearGradient id="echoArc" x1="0" x2="1"><stop offset="0" stop-color="#9a86ff" stop-opacity="0"/><stop offset=".55" stop-color="#c9a6ff"/><stop offset="1" stop-color="#ffd97a"/></linearGradient></defs><path d="M8 150 Q240 -30 492 92" fill="none" stroke="url(#echoArc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14"/><path d="M492 92 l-34 -4 l20 22 l-26 8 l34 12z" fill="#ffd97a"/><circle cx="492" cy="92" r="17" fill="none" stroke="#ffd97a" stroke-width="4"/><circle cx="492" cy="92" r="5" fill="#fff2c8"/></svg><b>ECHO ×${Math.round(LAMP_POSITIONS[S.lampPosition].echoMult * 100)}%</b></div>
     <div class="echo-queue"><h4>SHADOW ECHO QUEUE</h4>${echoes}${hoverProj}</div>
-    <div class="foes">${S.currentFoes.map(foeHTML).join('')}</div>
+    <div class="foes">${S.currentFoes.map((f, i) => foeHTML(f, i, i === (S.aim ?? 0) ? proj.dmg : 0)).join('')}</div>
   </div>
   <div class="battle-bar">
     <div class="piles"><span>Draw ${S.drawPile.length}</span><span>Discard ${S.discardPile.length}</span><span>Exhaust ${S.exhaustPile.length}</span>
@@ -228,9 +235,11 @@ function finishBattle(fromEnd = false) {
 }
 function renderReward() {
   const choices = (S.rewardChoices || []).filter((c) => c.id !== 'skip');
+  const wonPusaka = PUSAKA_POOL.find((p) => p.id === S.pusaka[S.pusaka.length - 1]);
+  const wonName = wonPusaka ? wonPusaka.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\bon /, 'of ') : '';
   frame(`${topbar()}<div class="panel reward-panel"><div class="reward-flank left">${puppetSVG({ hero: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div><div class="reward-flank right">${puppetSVG({ hero: true, ghost: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div>${gununganSVG('reward-gunungan')}<h2>Victory — Draft a Card</h2>
   <p>The kelir dims. Choose one puppet for your deck, or skip for +15 gold.</p>
-  <div class="reward-strip"><span class="pill">Boss felled · Act ${S.act + 1}</span><span class="pill">Gold <b>${S.gold}</b></span><span class="pill">Pusaka <b>${S.pusaka.length}</b></span><span class="pill">Deck <b>${S.deck.length} → ${S.deck.length + 1}</b></span><span class="pill pusaka-won">✦ Pusaka won</span></div>
+  <div class="reward-strip"><span class="pill">Boss felled · Act ${S.act + 1}</span><span class="pill">Gold <b>${S.gold}</b></span><span class="pill">Pusaka <b>${S.pusaka.length}</b></span><span class="pill">Deck <b>${S.deck.length} → ${S.deck.length + 1}</b></span><span class="pill pusaka-won">✦ Pusaka won${wonName ? `: ${esc(wonName)}` : ''}</span></div>
   <div class="choice-row">${choices.map((c, i) => `<div data-reward="${i}" class="draft-wrap" style="cursor:pointer">${cardHTML(c)}<div class="synergy">${c.type === 'power' ? '◆ ECHO ENGINE' : c.aliran === 'bayangan' ? '◆ ECHO SYNERGY' : '◆ DRAFT PICK'}</div></div>`).join('')}</div>
   <div class="choice-row"><button class="btn" data-act="reward" data-arg="3">Skip (+15 gold)</button></div></div>`, S.act);
   bind();
