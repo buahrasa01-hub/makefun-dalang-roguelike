@@ -42,6 +42,7 @@ V2 visual overhaul: true wayang kulit language — strict-profile carved puppets
 filigree lit from inside, dark glowing kelir, gunungan/kayon looming behind
 menu and battle, drifting echo ghosts, flickering blencong lamp, swaying
 puppets, mixed-rarity hand (common/rare/epic/legend now really distributed),
-card emblems per aliran. Screenshots 1920x1080.
+card emblems per aliran. Screenshots 1280x720 (the gate's long-side cap),
+JPEG quality maximized inside the 256 KiB cap.
 All art is procedural SVG/CSS and all music synthesized WebAudio gamelan.
 Built with AI assistance (Codex + Muse) for make.fun. MIT licensed.
