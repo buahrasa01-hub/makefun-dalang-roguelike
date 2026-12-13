@@ -1,6 +1,6 @@
 // DALANG autoplay: pool asserts, 1000 heuristic full runs, determinism, echo projection.
 import { assertPools, CARD_POOL, FOE_POOL, DALANGS } from '../game/src/data.js';
-import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon, useSembunyiBayang, playEchoes, useBangkitBayang, bangkitTarget, useTundaLakon, useCerminKelir, incomingIntent, useUtangLampu, useSimpanWayang, usePecahKelir, useBayarLakon, BAYAR_GOLD, useRedamGong } from '../game/src/engine.js';
+import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon, useSembunyiBayang, playEchoes, useBangkitBayang, bangkitTarget, useTundaLakon, useCerminKelir, incomingIntent, useUtangLampu, useSimpanWayang, usePecahKelir, useBayarLakon, BAYAR_GOLD, useRedamGong, useSerapBara, serapStacks } from '../game/src/engine.js';
 import { makeRng } from '../game/src/random.js';
 
 assertPools();
@@ -39,6 +39,7 @@ function botBattle(S, rng) {
     { const alive = S.currentFoes.filter((f) => f.alive && f.hp > 0); if (!S.pecahUsed && (S.block || 0) >= 8 && alive.length && S.block >= Math.min(...alive.map((f) => f.hp + (f.block || 0))) && alive.some((f) => f.boss)) usePecahKelir(S, rng); } // shatter block for the kill vs boss
     { const alive = S.currentFoes.filter((f) => f.alive && f.hp > 0); if (!S.bayarUsed && S.gold >= BAYAR_GOLD && alive.length && 12 >= Math.min(...alive.map((f) => f.hp + (f.block || 0))) && alive.some((f) => f.boss)) useBayarLakon(S, rng); } // pay gold for the kill vs boss
     if (!S.redamUsed && (S.crescendo || 0) === 1 && S.hp < 18 && S.currentFoes.some((f) => f.boss && f.alive)) useRedamGong(S); // muffle the lone charge to survive vs boss
+    if (!S.serapUsed && S.hp < 20 && serapStacks(S) >= 4 && S.currentFoes.some((f) => f.boss && f.alive)) useSerapBara(S); // absorb debuffs to survive vs boss
     if ((S.crescendo || 0) >= 2) useFinale(S, rng); // ring the saron when charged
     if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) { S.status = 'reward'; S.stats.battlesWon++; break; }
     endTurn(S, rng);
@@ -406,4 +407,20 @@ if (softlocks > 0) process.exit(1);
   const onceRefused = useRedamGong(S).ok === false && S.crescendo === 1 && S.hp === 25;
   console.log(`redam gong: noChargeRefused=${noChargeRefused} muffle1chargeHeal5Blk7=${muffleOk} once=${onceRefused} ${noChargeRefused&&muffleOk&&onceRefused?'OK':'FAIL'}`);
   if (!(noChargeRefused && muffleOk && onceRefused)) process.exit(1);
+}
+
+// serap bara exactness: 5 stacks (burn3+vuln2) -> heal 10 + 10 block, cleansed, once, <3 refused
+{
+  const rng = makeRng(1000); const S = createRunState(1000, 'kresna', 'campaign', 0);
+  initBattle(S, rng, [FOE_POOL[0].id], false);
+  S.hp = 20; S.block = 0;
+  S.currentFoes[0].statusEffects = [{ s: 'burn', n: 2 }];
+  const fewRefused = useSerapBara(S).ok === false && S.hp === 20 && serapStacks(S) === 2;
+  S.currentFoes[0].statusEffects = [{ s: 'burn', n: 3 }, { s: 'vuln', n: 2 }];
+  const r = useSerapBara(S);
+  const absorbOk = r.ok && r.stacks === 5 && r.healed === 10 && S.hp === 30 && S.block === 10 && serapStacks(S) === 0 && S.currentFoes[0].statusEffects.length === 0;
+  S.currentFoes[0].statusEffects = [{ s: 'burn', n: 5 }];
+  const onceRefused = useSerapBara(S).ok === false && S.hp === 30 && serapStacks(S) === 5;
+  console.log(`serap bara: fewRefused=${fewRefused} absorb5Heal10Blk10=${absorbOk} once=${onceRefused} ${fewRefused&&absorbOk&&onceRefused?'OK':'FAIL'}`);
+  if (!(fewRefused && absorbOk && onceRefused)) process.exit(1);
 }

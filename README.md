@@ -56,6 +56,9 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
 - **Redam Gong** — once per battle, muffle the saron instead of ringing
   it: spend 1 crescendo charge to heal 5 HP and gain 7 block. Half a
   Finale, traded for survival.
+- **Serap Bara** — once per battle, draw every burn and vuln stack off
+  the foes into the lamp: heal 2 HP and gain 2 block per stack (3+
+  stacks). Survival bought with the debuffs that were killing them.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 

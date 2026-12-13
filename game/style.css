@@ -662,3 +662,10 @@ h1.title{background:linear-gradient(#fff8dc,#ffe9a8 42%,#e8a33d 76%,#fff3c8);
 .battle-bar{gap:2px}
 .battle-bar .btn{font-size:9.5px;padding:9px 4px}
 .mech-strip span{font-size:8px;padding:4px 2px}
+/* ===== v30: Serap Bara ===== */
+.btn.serap{border-color:#ffb36b;color:#fff1de;background:linear-gradient(#4a2408,#2a1404)}
+.btn.serap:not(:disabled){box-shadow:0 0 16px #ff9a3d66;animation:finalePulse 1.6s ease-in-out infinite}
+.btn.serap:disabled{opacity:.45;box-shadow:none}
+.battle-bar{gap:2px}
+.battle-bar .btn{font-size:9px;padding:9px 3px}
+.mech-strip span{font-size:7.5px;padding:4px 2px}

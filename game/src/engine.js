@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false, tundaUsed: false, foeDelayed: false, cerminUsed: false, mirrorArmed: false, utangUsed: false, oilDebt: 0, simpanUsed: false, simpanArmed: false, bayarUsed: false, redamUsed: false,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false, tundaUsed: false, foeDelayed: false, cerminUsed: false, mirrorArmed: false, utangUsed: false, oilDebt: 0, simpanUsed: false, simpanArmed: false, bayarUsed: false, redamUsed: false, serapUsed: false,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -139,6 +139,7 @@ export function initBattle(state, rng, foeIds, boss) {
   state.pecahUsed = false;
   state.bayarUsed = false;
   state.redamUsed = false;
+  state.serapUsed = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -685,4 +686,34 @@ export function useRedamGong(state) {
   state.block = (state.block || 0) + REDAM_BLOCK;
   state.stats.redam = (state.stats.redam || 0) + 1;
   return { ok: true, healed, block: state.block, charge: state.crescendo };
+}
+
+// Serap Bara (Absorb the Embers): once per battle, draw every burn and vuln
+// stack off the foes and into the lamp — heal 2 HP and gain 2 block per
+// stack absorbed (needs 3+ stacks total). Those stacks are damage already
+// promised: burn ticks and vuln softens the boss for the echo strike.
+// Absorbing them is survival bought with the kill you had already set up.
+export const SERAP_MIN = 3;
+export const SERAP_HEAL = 2;
+export const SERAP_BLOCK = 2;
+export function serapStacks(state) {
+  return (state.currentFoes || []).filter((f) => f.alive && f.hp > 0)
+    .reduce((sum, f) => sum + (f.statusEffects || [])
+      .filter((se) => se.s === 'burn' || se.s === 'vuln')
+      .reduce((a, se) => a + (se.n || 0), 0), 0);
+}
+export function useSerapBara(state) {
+  if (state.serapUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  const stacks = serapStacks(state);
+  if (stacks < SERAP_MIN) return { ok: false, reason: 'too few stacks', stacks };
+  state.serapUsed = true;
+  for (const foe of state.currentFoes || []) {
+    if (foe.alive && foe.hp > 0) foe.statusEffects = (foe.statusEffects || []).filter((se) => se.s !== 'burn' && se.s !== 'vuln');
+  }
+  const healed = Math.min(SERAP_HEAL * stacks, state.maxHp - state.hp);
+  state.hp += healed;
+  state.block = (state.block || 0) + SERAP_BLOCK * stacks;
+  state.stats.serap = (state.stats.serap || 0) + 1;
+  return { ok: true, stacks, healed, block: state.block };
 }
