@@ -31,6 +31,8 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
   queued shadow so it echoes twice. Twin a fat attack, then Kelir Balik.
 - **Padam Lampu** — once per battle, snuff the lamp: burn the whole echo
   queue for +6 block, heal 2 and +1 oil per shadow. Survival now, echoes never.
+- **Tukar Lakon** — once per battle, swap the scene: discard your whole
+  hand and draw that many +1. Rescue a dead hand, lose the card you saved.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 

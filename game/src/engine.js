@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -125,6 +125,7 @@ export function initBattle(state, rng, foeIds, boss) {
   state.kelirUsed = false;
   state.bayangUsed = false;
   state.padamUsed = false;
+  state.tukarUsed = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -444,4 +445,21 @@ export function usePadamLampu(state) {
   state.lampOil = Math.min(state.lampMax + PADAM_OIL * burned, state.lampOil + PADAM_OIL * burned);
   state.stats.padam = (state.stats.padam || 0) + 1;
   return { ok: true, burned, block: state.block, oil: state.lampOil };
+}
+
+// Tukar Lakon (Swap the Scene): once per battle, throw the whole hand into the
+// discard and draw that many +1. A dead-hand decision: rescue a turn where every
+// card costs more oil than you have, at the price of the good card you were
+// saving for next turn — it goes to the discard with the rest.
+export function useTukarLakon(state, rng) {
+  if (state.tukarUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  if (state.hand.length < 2) return { ok: false, reason: 'hand too small' };
+  const thrown = state.hand.length;
+  state.tukarUsed = true;
+  state.discardPile.push(...state.hand);
+  state.hand = [];
+  drawCards(state, rng, thrown + 1);
+  state.stats.tukar = (state.stats.tukar || 0) + 1;
+  return { ok: true, thrown, drawn: state.hand.length };
 }

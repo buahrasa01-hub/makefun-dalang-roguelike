@@ -1,6 +1,6 @@
 // DALANG ui: menu, battle (echo queue + lamp stance), map, codex, shop, rest, events.
 import { CARD_POOL, PUSAKA_POOL, FOE_POOL, BOSS_POOL, EVENT_POOL, JAMU_POOL, DALANGS, MODES, assertPools } from './data.js';
-import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS, useFinale, FINALE_COST, FINALE_DMG, VERSES, chooseVerse, useTumbal, TUMBAL_HP, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, PADAM_BLOCK } from './engine.js';
+import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS, useFinale, FINALE_COST, FINALE_DMG, VERSES, chooseVerse, useTumbal, TUMBAL_HP, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, PADAM_BLOCK, useTukarLakon } from './engine.js';
 import { makeRng, dailySeed } from './random.js';
 import { puppetSVG, lampSVG, batikStrip, gununganSVG, cardArtSVG, ALIRAN_COLOR, intentIcon, familyInfo } from './render.js';
 import { sfx, startAudio, toggleMute, isMuted, setMood } from './audio.js';
@@ -57,6 +57,7 @@ function act(name, arg) {
   else if (name === 'kelir') doKelir();
   else if (name === 'bayang') doBayang();
   else if (name === 'padam') doPadam();
+  else if (name === 'tukar') doTukar();
   else if (name === 'verse') { chooseVerse(S, arg); const v=VERSES.find(x=>x.id===arg); logMsg=`♪ ${v.name} carries Act ${S.act+1}.`; screen='map'; save(); render(); }
   else if (name === 'pos') { setLampPosition(S, arg); sfx('lamp'); logMsg = `Lamp ${arg}: echoes ${Math.round(LAMP_POSITIONS[arg].echoMult * 100)}%`; save(); render(); }
   else if (name === 'reward') pickReward(+arg);
@@ -106,7 +107,7 @@ function renderMenu() {
     <div class="aliran-badge" style="border-color:${ALIRAN_COLOR[d.aliran]};color:${ALIRAN_COLOR[d.aliran]}">${esc(d.aliran).toUpperCase()}</div><h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
   frame(`${gununganSVG('menu-gunungan')}<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
   <div class="tagline">Every card is the shadow of your deed — it returns to collect next turn. Move the lamp, and the past changes shape.</div>
-  <div class="mech-strip"><span>◆ Shadow Echo</span><span>🔔 Saron 9 AoE</span><span>♪ Beat 3 aliran</span><span>🎵 Sinden Verse</span><span>🪔 Tumbal −4 HP</span><span>🪞 Kelir: NOW</span><span>👥 Bayang: twin</span><span>🌑 Padam: burn queue</span></div>
+  <div class="mech-strip"><span>◆ Shadow Echo</span><span>🔔 Saron 9 AoE</span><span>♪ Beat 3 aliran</span><span>🎵 Sinden Verse</span><span>🪔 Tumbal −4 HP</span><span>🪞 Kelir: NOW</span><span>👥 Bayang: twin</span><span>🌑 Padam: burn</span><span>🎭 Tukar Lakon: redraw+1</span></div>
   <div class="dalang-row">${cards}</div>
   <div class="menu-bar">
     <select id="mode">${MODES.map((m) => `<option value="${m.id}" ${selMode === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
@@ -134,6 +135,7 @@ function renderHow() {
   <p><b>Kelir Balik:</b> once per battle, flip the screen and fire the whole Shadow Echo queue immediately instead of next turn — same lamp-scaled strength. Take the kill or the block before the foe intent lands, and give up next turn's free echo strike. The button lives in the echo queue panel.</p>
   <p><b>Bayang Ganda:</b> once per battle, split the lamp and copy your strongest queued shadow so it echoes twice — twin a fat attack, then Kelir Balik to fire the whole queue now, or twin block before a boss intent lands. The button sits under Kelir Balik in the echo panel and names the shadow it will copy.</p>
   <p><b>Padam Lampu:</b> once per battle, snuff the lamp and burn the whole Shadow Echo queue for immediate cover — +6 block, heal 2 and +1 lamp oil per shadow consumed. Trade next turn's echo strike for survival before a boss intent lands. The button sits under Bayang Ganda in the echo panel and shows the block it will grant.</p>
+  <p><b>Tukar Lakon:</b> once per battle, swap the scene — throw your whole hand into the discard and draw that many +1. Rescue a dead hand where every card costs more oil than you have, at the price of the good card you were saving. The button sits in the battle bar and shows how many you will draw.</p>
   <p><b>Lamp Position (A/S/D):</b> Dekat = echoes 90%, −1 oil. Tengah = 60%. Jauh = 35%, +1 oil and draw. Your shadow length on the kelir follows the lamp.</p>
   <p>Click a card (or keys 1–9) to play it on the first living foe; click a foe first to aim. Space ends the turn. Draft cards, buy pusaka and jamu, rest or Tempa-forge upgrades, and cross 3 acts of 15 floors — the boss gate ends each act and the run.</p>
   <p>Modes: Campaign, Daily Seed, Endless Kelir, Tantangan modifiers, Boss Rush. Ten Tingkat Lampu ascensions raise foe strength.</p></div>
@@ -202,6 +204,7 @@ function renderBattle() {
   <div class="battle-bar">
     <div class="piles"><span>Draw ${S.drawPile.length}</span><span>Discard ${S.discardPile.length}</span><span>Exhaust ${S.exhaustPile.length}</span>
     <span>${S.jamu.map((j, i) => `<button class="btn small" data-act="jamu" data-arg="${i}" title="${esc(j.desc)}">${esc(j.name)}</button>`).join(' ')}</span></div>
+    <span class="finale-wrap"><button class="btn tukar" data-act="tukar" ${S.tukarUsed || S.hand.length < 2 ? 'disabled' : ''} title="Once per battle: discard your whole hand and draw that many +1">🎭 Tukar Lakon${S.tukarUsed ? ' · spent' : ` — redraw ${S.hand.length}+1`}</button></span>
     <span class="finale-wrap"><button class="btn tumbal" data-act="tumbal" ${S.tumbalUsed || S.hp <= TUMBAL_HP ? 'disabled' : ''} title="Once per battle: burn ${TUMBAL_HP} HP for +2 oil, draw 1, +1 saron charge">🪔 Tumbal Lampu −${TUMBAL_HP} HP${S.tumbalUsed ? ' · spent' : ' = +2 oil, draw, charge'}</button></span>
     <span class="finale-wrap"><button class="btn finale ${(S.crescendo||0)>=FINALE_COST?'ready':''}" data-act="finale" ${(S.crescendo||0)>=FINALE_COST?'':'disabled'}>🔔 Saron Finale ${'●'.repeat(S.crescendo||0)}${'○'.repeat(3-(S.crescendo||0))} · ${FINALE_DMG} AoE+burn</button></span>
     <button class="btn primary" data-act="endturn" style="font-size:20px;padding:14px 34px">End Turn ⏎</button>
@@ -274,6 +277,13 @@ function doPadam() {
   if (!res.ok) { logMsg = res.reason === 'no shadows' ? 'No shadows to burn.' : 'Padam Lampu already spent this battle.'; renderBattle(); return; }
   sfx('lamp'); bannerMsg = '🌑 PADAM LAMPU';
   logMsg = `The lamp goes dark: ${res.burned} shadow(s) burned for block ${res.block} and oil ${res.oil}.`;
+  save(); renderBattle();
+}
+function doTukar() {
+  const res = useTukarLakon(S, rng);
+  if (!res.ok) { logMsg = res.reason === 'hand too small' ? 'Hand too small to swap the scene.' : 'Tukar Lakon already spent this battle.'; renderBattle(); return; }
+  sfx('card'); bannerMsg = '🎭 TUKAR LAKON'; hoverCard = null;
+  logMsg = `The scene swaps: ${res.thrown} card(s) discarded, ${res.drawn} drawn.`;
   save(); renderBattle();
 }
 function doEndTurn() {
