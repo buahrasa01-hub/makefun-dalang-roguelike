@@ -1,6 +1,6 @@
 // DALANG autoplay: pool asserts, 1000 heuristic full runs, determinism, echo projection.
 import { assertPools, CARD_POOL, FOE_POOL, DALANGS } from '../game/src/data.js';
-import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon, useSembunyiBayang, playEchoes, useBangkitBayang, bangkitTarget, useTundaLakon, useCerminKelir, incomingIntent, useUtangLampu } from '../game/src/engine.js';
+import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon, useSembunyiBayang, playEchoes, useBangkitBayang, bangkitTarget, useTundaLakon, useCerminKelir, incomingIntent, useUtangLampu, useSimpanWayang } from '../game/src/engine.js';
 import { makeRng } from '../game/src/random.js';
 
 assertPools();
@@ -34,6 +34,7 @@ function botBattle(S, rng) {
     if (!S.cerminUsed && incomingIntent(S) >= 12 && S.hp < 45 && S.currentFoes.some((f) => f.alive && f.boss)) useCerminKelir(S); // mirror a boss slam back
     { const alive = S.currentFoes.filter((f) => f.alive && f.hp > 0); const incoming = alive.reduce((a, f) => { const it = f.intents[S.battleTurn % f.intents.length]; return a + (it && (it.type === 'attack' || it.type === 'aoe') ? it.value : 0); }, 0); if (!S.tundaUsed && alive.some((f) => f.boss) && incoming >= 10 && S.hp - Math.max(0, incoming - (S.block || 0)) < 40) useTundaLakon(S); } // hold the puppets through a boss intent
     if (!S.utangUsed && S.lampOil === 0 && S.hand.some((c) => c.cost >= 1 && c.cost <= 2) && S.currentFoes.some((f) => f.alive && f.boss)) { if (useUtangLampu(S).ok) continue; } // borrow oil to play on vs boss, repay next turn
+    if (!S.simpanUsed && S.hand.length >= 2 && S.hand.some((c) => echoScore({ ops: c.ops, strength: 1 }) >= 16) && S.currentFoes.some((f) => f.alive && f.boss)) useSimpanWayang(S); // keep the unaffordable finisher for next turn vs boss
     if (!S.tumbalUsed && S.hp > 30 && S.lampOil === 0 && S.currentFoes.some((f) => f.boss && f.alive)) useTumbal(S, rng); // burn HP for tempo when starved
     if ((S.crescendo || 0) >= 2) useFinale(S, rng); // ring the saron when charged
     if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) { S.status = 'reward'; S.stats.battlesWon++; break; }
@@ -337,4 +338,24 @@ if (softlocks > 0) process.exit(1);
   const repayOk = S.status === 'battle' && S.lampOil === 1 && S.oilDebt === 0;
   console.log(`utang lampu: borrow+2=${borrowOk} once=${onceRefused} repay-2next=${repayOk} ${borrowOk&&onceRefused&&repayOk?'OK':'FAIL'}`);
   if (!(borrowOk && onceRefused && repayOk)) process.exit(1);
+}
+
+// simpan wayang exactness: hand kept through end turn, draw back up to 5, once per battle, small hand refused
+{
+  const rng = makeRng(113);
+  const S = createRunState(113, 'bima', 'campaign', 0);
+  initBattle(S, rng, [FOE_POOL[0].id], false);
+  S.currentFoes[0].intents = [{ type: 'defend', value: 10 }];
+  S.battleTurn = 1; S.echoQueue = [];
+  const keep = [1, 2, 3].map((i) => ({ id: `keep${i}`, name: `Keep${i}`, cost: 9, type: 'attack', aliran: 'api', ops: [{ t: 'dmg', n: 9 }] }));
+  S.hand = keep.slice(); S.discardPile = [];
+  const r = useSimpanWayang(S);
+  const armOk = r.ok && r.retained === 3 && S.simpanArmed;
+  const onceRefused = useSimpanWayang(S).ok === false;
+  endTurn(S, rng); // kept hand stays, draws 2 back up to five
+  const keptOk = S.status === 'battle' && S.hand.length === 5 && keep.every((k) => S.hand.some((c) => c.name === k.name)) && !S.discardPile.some((c) => c.name.startsWith('Keep')) && !S.simpanArmed;
+  S.hand = [keep[0]]; S.simpanUsed = false;
+  const smallRefused = useSimpanWayang(S).ok === false;
+  console.log(`simpan wayang: arm=${armOk} once=${onceRefused} kept+drawTo5=${keptOk} smallRefused=${smallRefused} ${armOk&&onceRefused&&keptOk&&smallRefused?'OK':'FAIL'}`);
+  if (!(armOk && onceRefused && keptOk && smallRefused)) process.exit(1);
 }

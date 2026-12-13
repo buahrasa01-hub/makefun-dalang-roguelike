@@ -45,6 +45,9 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
   into the attacker. Read the intent; the button previews the exact total.
 - **Utang Lampu** — once per battle, borrow +2 lamp oil now and repay
   −2 oil next turn. Tempo on credit: close the phase, debt never lands.
+- **Simpan Wayang** — once per battle, keep your whole hand at end of
+  turn instead of discarding; next turn draws only back up to five.
+  Hold the unaffordable finisher for the boss phase.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 

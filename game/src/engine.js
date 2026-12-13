@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false, tundaUsed: false, foeDelayed: false, cerminUsed: false, mirrorArmed: false, utangUsed: false, oilDebt: 0,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false, tundaUsed: false, foeDelayed: false, cerminUsed: false, mirrorArmed: false, utangUsed: false, oilDebt: 0, simpanUsed: false, simpanArmed: false,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -134,6 +134,8 @@ export function initBattle(state, rng, foeIds, boss) {
   state.mirrorArmed = false;
   state.utangUsed = false;
   state.oilDebt = 0;
+  state.simpanUsed = false;
+  state.simpanArmed = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -149,7 +151,9 @@ export function startTurn(state, rng) {
   else if (fg === 'dim') lampMod = -1;
   state.lampOil = Math.max(0, Math.min(state.lampMax, 3 + lampMod + posMod) - (state.oilDebt || 0)); // Utang Lampu debt comes due
   state.oilDebt = 0;
-  drawCards(state, rng, 5);
+  // Simpan Wayang: a kept hand stays; draw only back up to five cards.
+  drawCards(state, rng, state.simpanArmed ? Math.max(0, 5 - state.hand.length) : 5);
+  state.simpanArmed = false;
   playEchoes(state, rng);
   state.block = 0;
   // status tick on player
@@ -254,8 +258,7 @@ export function playCard(state, rng, handIdx, targetIdx) {
 }
 
 export function endTurn(state, rng) {
-  state.discardPile.push(...state.hand);
-  state.hand = [];
+  if (!state.simpanArmed) { state.discardPile.push(...state.hand); state.hand = []; } // Simpan Wayang keeps the hand
   // foe intents act (Tunda Lakon: the whole scene waits one turn)
   const delayed = state.foeDelayed;
   state.foeDelayed = false;
@@ -601,4 +604,21 @@ export function useUtangLampu(state) {
   state.oilDebt = (state.oilDebt || 0) + UTANG_OIL;
   state.stats.utang = (state.stats.utang || 0) + 1;
   return { ok: true, oil: state.lampOil, debt: state.oilDebt };
+}
+
+// Simpan Wayang (Hold the Puppet): once per battle, keep your whole hand at
+// end of turn instead of discarding it — next turn you draw only back up to
+// five. A planning decision: hold the finisher you could not afford (or the
+// three aliran that strike the Beat) for the boss phase, at the price of a
+// fresh five-card draw and the one battle use. Arm it, then still play cards:
+// whatever remains in hand is what stays.
+export function useSimpanWayang(state) {
+  if (state.simpanUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  if (state.hand.length < 2) return { ok: false, reason: 'hand too small' };
+  if (state.simpanArmed) return { ok: false, reason: 'already kept' };
+  state.simpanUsed = true;
+  state.simpanArmed = true;
+  state.stats.simpan = (state.stats.simpan || 0) + 1;
+  return { ok: true, retained: state.hand.length };
 }
