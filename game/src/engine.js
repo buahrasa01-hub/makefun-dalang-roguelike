@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -126,6 +126,8 @@ export function initBattle(state, rng, foeIds, boss) {
   state.bayangUsed = false;
   state.padamUsed = false;
   state.tukarUsed = false;
+  state.sembunyiUsed = false;
+  state.echoHeld = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -154,7 +156,14 @@ export function drawCards(state, rng, n) {
   for (let i = 0; i < n; i++) drawCard(state, rng);
 }
 
-export function playEchoes(state, rng) {
+export function playEchoes(state, rng, force = false) {
+  if (state.echoHeld && !force) {
+    // Sembunyi Bayang: shadows stay hidden one extra turn and grow stronger.
+    state.echoHeld = false;
+    for (const e of state.echoQueue) e.strength = (e.strength || 1) + 1;
+    return { held: state.echoQueue.length };
+  }
+  if (force) state.echoHeld = false;
   const queue = state.echoQueue.slice();
   state.echoQueue = [];
   if (state.verse === 'banyu' && queue.length) {
@@ -182,7 +191,7 @@ export function playEchoProjection(state) {
   let dmg = 0, blk = 0;
   const eff = LAMP_POSITIONS[state.lampPosition].echoMult;
   for (const entry of state.echoQueue) {
-    const e = (entry.strength || 1) * eff;
+    const e = ((entry.strength || 1) + (state.echoHeld ? 1 : 0)) * eff;
     for (const op of entry.ops) {
       if (op.t === 'dmg') dmg += Math.ceil(op.n * e);
       if (op.t === 'multi') dmg += Math.ceil(op.h * op.n * e);
@@ -394,7 +403,7 @@ export function useKelirBalik(state, rng) {
   if (!state.echoQueue.length) return { ok: false, reason: 'no shadows' };
   const fired = state.echoQueue.length;
   state.kelirUsed = true;
-  playEchoes(state, rng);
+  playEchoes(state, rng, true);
   state.stats.kelir = (state.stats.kelir || 0) + 1;
   return { ok: true, fired };
 }
@@ -462,4 +471,21 @@ export function useTukarLakon(state, rng) {
   drawCards(state, rng, thrown + 1);
   state.stats.tukar = (state.stats.tukar || 0) + 1;
   return { ok: true, thrown, drawn: state.hand.length };
+}
+
+// Sembunyi Bayang (Hide the Shadow): once per battle, hold the whole Shadow
+// Echo queue behind the kelir for one extra turn — it does not fire next turn,
+// and every hidden shadow gains +1 strength before it finally strikes. A timing
+// decision: delay a good queue into a devastating one (stack it with next turn's
+// cards, Bayang Ganda, then Kelir Balik), at the price of eating this turn's foe
+// intent with no echo block and no echo kill.
+export function useSembunyiBayang(state) {
+  if (state.sembunyiUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  if (!state.echoQueue.length) return { ok: false, reason: 'no shadows' };
+  if (state.echoHeld) return { ok: false, reason: 'already hidden' };
+  state.sembunyiUsed = true;
+  state.echoHeld = true;
+  state.stats.sembunyi = (state.stats.sembunyi || 0) + 1;
+  return { ok: true, hidden: state.echoQueue.length };
 }

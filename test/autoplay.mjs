@@ -1,6 +1,6 @@
 // DALANG autoplay: pool asserts, 1000 heuristic full runs, determinism, echo projection.
 import { assertPools, CARD_POOL, FOE_POOL, DALANGS } from '../game/src/data.js';
-import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon } from '../game/src/engine.js';
+import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon, useSembunyiBayang, playEchoes } from '../game/src/engine.js';
 import { makeRng } from '../game/src/random.js';
 
 assertPools();
@@ -29,6 +29,7 @@ function botBattle(S, rng) {
     { const proj = playEchoProjection(S); const alive = S.currentFoes.filter((f) => f.alive && f.hp > 0); if (!S.kelirUsed && S.echoQueue.length >= 2 && alive.length && proj.dmg >= Math.min(...alive.map((f) => f.hp)) && (alive.some((f) => f.boss) || S.hp < 30)) useKelirBalik(S, rng); } // flip the screen for the kill
     if (!S.padamUsed && S.hp < 26 && S.echoQueue.length >= 3 && S.currentFoes.some((f) => f.alive && f.boss)) usePadamLampu(S); // snuff the lamp for cover when low
     if (!S.tukarUsed && S.hand.length >= 3 && S.hand.every((c) => c.cost > S.lampOil) && S.currentFoes.some((f) => f.alive && f.boss)) { if (useTukarLakon(S, rng).ok) continue; } // swap a dead hand, play the new one
+    { const proj = playEchoProjection(S); const alive = S.currentFoes.filter((f) => f.alive && f.hp > 0); if (!S.sembunyiUsed && !S.echoHeld && S.echoQueue.length >= 3 && alive.some((f) => f.boss) && proj.dmg < Math.min(...alive.map((f) => f.hp)) && S.hp > 35) useSembunyiBayang(S); } // hide a fat queue vs boss, strike harder later
     if (!S.tumbalUsed && S.hp > 30 && S.lampOil === 0 && S.currentFoes.some((f) => f.boss && f.alive)) useTumbal(S, rng); // burn HP for tempo when starved
     if ((S.crescendo || 0) >= 2) useFinale(S, rng); // ring the saron when charged
     if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) { S.status = 'reward'; S.stats.battlesWon++; break; }
@@ -231,4 +232,25 @@ if (softlocks > 0) process.exit(1);
   const onceRefused = useTukarLakon(S, rng).ok === false && S.hand.length === 4;
   console.log(`tukar lakon: smallRefused=${smallRefused} thrown3/draw4/discard3=${swapOk} once=${onceRefused} ${smallRefused&&swapOk&&onceRefused?'OK':'FAIL'}`);
   if (!(smallRefused && swapOk && onceRefused)) process.exit(1);
+}
+
+// sembunyi bayang exactness: queue held one turn (+1 strength, no fire), then strikes scaled; once, empty refused; kelir force-fires hidden queue
+{
+  const rng = makeRng(83);
+  const S = createRunState(83, 'arjuna', 'campaign', 0);
+  initBattle(S, rng, [FOE_POOL[0].id], false);
+  setLampPosition(S, 'dekat');
+  const emptyRefused = useSembunyiBayang(S).ok === false && !S.sembunyiUsed;
+  S.echoQueue = [{ name: 't', ops: [{ t: 'dmg', n: 10 }], strength: 1 },
+                 { name: 'u', ops: [{ t: 'dmg', n: 10 }], strength: 1 }];
+  const r = useSembunyiBayang(S);
+  S.currentFoes[0].hp = 100;
+  const hp0 = S.currentFoes[0].hp;
+  const heldRes = playEchoes(S, rng);
+  const heldOk = r.ok && r.hidden === 2 && heldRes.held === 2 && S.currentFoes[0].hp === hp0 && S.echoQueue.length === 2 && S.echoQueue.every((e) => e.strength === 2) && !S.echoHeld;
+  playEchoes(S, rng);
+  const strikeOk = hp0 - S.currentFoes[0].hp === 36 && S.echoQueue.length === 0; // ceil(10*2*0.9)=18 each
+  const onceRefused = useSembunyiBayang(S).ok === false;
+  console.log(`sembunyi bayang: emptyRefused=${emptyRefused} held2/+1str/noFire=${heldOk} strike36=${strikeOk} once=${onceRefused} ${emptyRefused&&heldOk&&strikeOk&&onceRefused?'OK':'FAIL'}`);
+  if (!(emptyRefused && heldOk && strikeOk && onceRefused)) process.exit(1);
 }

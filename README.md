@@ -33,6 +33,9 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
   queue for +6 block, heal 2 and +1 oil per shadow. Survival now, echoes never.
 - **Tukar Lakon** — once per battle, swap the scene: discard your whole
   hand and draw that many +1. Rescue a dead hand, lose the card you saved.
+- **Sembunyi Bayang** — once per battle, hide the whole echo queue one extra
+  turn; every hidden shadow gains +1 strength. Delay into devastation, eat the
+  intent meanwhile.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 
