@@ -95,7 +95,7 @@ function renderMenu() {
   setMood('menu');
   const cards = DALANGS.map((d, i) => `<div class="dalang-card ${selDalang === d.id ? 'sel' : ''}" data-act="dalang" data-arg="${d.id}">
     ${puppetSVG({ family: i, hero: true })}
-    <h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
+    <div class="aliran-badge" style="border-color:${ALIRAN_COLOR[d.aliran]};color:${ALIRAN_COLOR[d.aliran]}">${esc(d.aliran).toUpperCase()}</div><h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
   frame(`${gununganSVG('menu-gunungan')}<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
   <div class="tagline">Every card is the shadow of your deed — it returns to collect next turn. Move the lamp, and the past changes shape.</div>
   <div class="mech-strip"><span>◆ Shadow Echo repeats every card</span><span>◆ Lamp Flicker forecast</span><span>◆ Move the lamp, bend the past</span></div>
@@ -166,7 +166,7 @@ function renderBattle() {
       <div><div class="forecast">${fc}</div>
       <div class="pos-row" style="margin-top:6px">${['dekat', 'tengah', 'jauh'].map((p) => `<button class="pos-btn ${S.lampPosition === p ? 'sel' : ''}" data-act="pos" data-arg="${p}">${p[0].toUpperCase() + p.slice(1)} ${Math.round(LAMP_POSITIONS[p].echoMult * 100)}%</button>`).join('')}</div></div>
     </div>
-    <div class="hero-shadow" style="width:${shadowW}px"></div>
+    <div class="stage-spot hero-spot"></div><div class="stage-spot foe-spot"></div><div class="echo-dmg">ECHO<br><b>-${proj.dmg}</b><small>next turn</small></div><div class="hero-shadow" style="width:${shadowW}px"></div>
     <div class="hero-wrap">${puppetSVG({ hero: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}
       <div class="hpbar"><i style="width:${(S.hp / S.maxHp) * 100}%"></i><span>${Math.max(0, S.hp)}/${S.maxHp}${S.block ? ` · ⛨${S.block}` : ''}</span></div>
       <div class="foe-name">${esc(DALANGS.find((d) => d.id === S.dalangId).name)} · Turn ${S.battleTurn}</div></div>
@@ -229,8 +229,8 @@ function renderReward() {
   const choices = (S.rewardChoices || []).filter((c) => c.id !== 'skip');
   frame(`${topbar()}<div class="panel reward-panel"><div class="reward-flank left">${puppetSVG({ hero: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div><div class="reward-flank right">${puppetSVG({ hero: true, ghost: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div>${gununganSVG('reward-gunungan')}<h2>Victory — Draft a Card</h2>
   <p>The kelir dims. Choose one puppet for your deck, or skip for +15 gold.</p>
-  <div class="reward-strip"><span class="pill">Boss felled · Act ${S.act + 1}</span><span class="pill">Gold <b>${S.gold}</b></span><span class="pill">Pusaka <b>${S.pusaka.length}</b></span><span class="pill">Deck <b>${S.deck.length}</b> cards</span></div>
-  <div class="choice-row">${choices.map((c, i) => `<div data-reward="${i}" style="cursor:pointer">${cardHTML(c)}</div>`).join('')}</div>
+  <div class="reward-strip"><span class="pill">Boss felled · Act ${S.act + 1}</span><span class="pill">Gold <b>${S.gold}</b></span><span class="pill">Pusaka <b>${S.pusaka.length}</b></span><span class="pill">Deck <b>${S.deck.length}</b> cards</span><span class="pill pusaka-won">✦ Pusaka won</span></div>
+  <div class="choice-row">${choices.map((c, i) => `<div data-reward="${i}" class="draft-wrap" style="cursor:pointer">${cardHTML(c)}<div class="synergy">${c.type === 'power' ? '◆ ECHO ENGINE' : c.aliran === 'bayangan' ? '◆ ECHO SYNERGY' : '◆ DRAFT PICK'}</div></div>`).join('')}</div>
   <div class="choice-row"><button class="btn" data-act="reward" data-arg="3">Skip (+15 gold)</button></div></div>`, S.act);
   bind();
   stage.querySelectorAll('[data-reward]').forEach((el) => el.addEventListener('click', () => pickReward(+el.dataset.reward)));
@@ -258,17 +258,17 @@ function renderMap() {
   for (const n of nodes) for (const lid of n.links) {
     const t = nodes.find((x) => x.id === lid); if (!t) continue;
     const a = pos(n), b = pos(t);
-    const hot = avail.has(lid) || (n.visited && t.visited);
+    const hot = (n.id === S.nodeId && avail.has(lid)) || (n.visited && t.visited);
     lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${hot ? '#35c9a7' : '#8a5a2a66'}" stroke-width="${hot ? 5 : 2}" ${hot ? 'style="filter:drop-shadow(0 0 5px #35c9a7)"' : ''}/>`;
   }
   const nodeHTML = nodes.map((n) => {
     const p = pos(n), idx = S.map.indexOf(n);
-    const cls = n.visited ? 'done' : avail.has(n.id) ? 'avail' : '';
-    return `<div class="map-node type-${n.type} ${cls} ${n.type === 'boss' ? 'boss' : ''}" style="left:${p.x}px;top:${p.y}px" ${avail.has(n.id) ? `data-act="node" data-arg="${idx}"` : ''} title="${n.type}">${NODE_ICON[n.type]}</div>`;
+    const cls = (n.id === S.nodeId ? 'current ' : '') + (n.visited ? 'done' : avail.has(n.id) ? 'avail' : '');
+    return `<div class="map-node type-${n.type} ${cls} ${n.type === 'boss' ? 'boss' : ''}" style="left:${p.x}px;top:${p.y}px" ${avail.has(n.id) ? `data-act="node" data-arg="${idx}"` : ''} title="${n.type}">${NODE_ICON[n.type]}${n.id === S.nodeId ? '<span class="you-pin">YOU</span>' : ''}</div>`;
   }).join('');
   frame(`${topbar(`<span class="pill">180 rooms · Act ${S.act + 1} of 3</span>`)}
   <h2 style="text-align:center;font-size:30px;margin-top:4px">Kelir Map — Act ${S.act + 1}: ${['The Village Screen', 'The River of Shadows', 'The Last Lamp'][S.act]}</h2>
-  <div class="map-wrap">${gununganSVG('map-gunungan')}<svg class="map-svg" viewBox="0 0 1192 520" preserveAspectRatio="none">${lines}</svg>${nodeHTML}
+  <div class="act-progress"><span>Act ${S.act + 1} of 3</span><i><b style="width:${Math.round(((S.floor + 1) / 15) * 100)}%"></b></i><span>Floor ${S.floor + 1}/15 · boss gate ahead</span></div><div class="map-wrap">${gununganSVG('map-gunungan')}<svg class="map-svg" viewBox="0 0 1192 520" preserveAspectRatio="none">${lines}</svg>${nodeHTML}
   <div class="map-edge start">START</div><div class="map-edge gate">BOSS GATE</div>
   <div class="map-legend">⚔ battle · ★ elite · ◉ shop · ☾ rest · ? event · ♛ boss gate</div></div>`, S.act);
   bind();
