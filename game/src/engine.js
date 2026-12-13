@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -121,6 +121,7 @@ export function initBattle(state, rng, foeIds, boss) {
   state.discardPile = [];
   state.exhaustPile = [];
   state.lampOil = state.lampMax;
+  state.tumbalUsed = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -360,4 +361,21 @@ export function useFinale(state, rng) {
   for (const foe of alive) if (foe.alive && foe.hp > 0) foe.statusEffects.push({ s: 'burn', n: FINALE_BURN });
   state.stats.finales = (state.stats.finales || 0) + 1;
   return { ok: true, dmg: FINALE_DMG, targets: alive.length };
+}
+
+// Tumbal Lampu: once per battle, burn 4 HP (never below 1) to feed the lamp —
+// +2 oil now, draw 1, +1 saron charge. A real risk decision: tempo and a faster
+// Finale, paid in the HP you need for the boss gate.
+export const TUMBAL_HP = 4, TUMBAL_OIL = 2;
+export function useTumbal(state, rng) {
+  if (state.tumbalUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  if (state.hp <= TUMBAL_HP) return { ok: false, reason: 'too weak' };
+  state.tumbalUsed = true;
+  state.hp -= TUMBAL_HP;
+  state.lampOil = Math.min(state.lampMax + TUMBAL_OIL, state.lampOil + TUMBAL_OIL);
+  drawCards(state, rng, 1);
+  state.crescendo = Math.min(3, (state.crescendo || 0) + 1);
+  state.stats.tumbals = (state.stats.tumbals || 0) + 1;
+  return { ok: true, hp: state.hp, oil: state.lampOil, charge: state.crescendo };
 }

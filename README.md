@@ -22,6 +22,8 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
   Angin (Gamelan Beat draws an extra card). Draft around the song you pick.
 - **Gamelan Beat + Saron Finale** — 3 aliran in one turn strikes the Beat
   (+1 oil, draw 1) and charges the saron; spend 2 charges for 9 AoE + burn.
+- **Tumbal Lampu** — once per battle, burn 4 HP to feed the lamp: +2 oil,
+  draw 1, +1 saron charge. Tempo now, paid in boss-gate HP.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 

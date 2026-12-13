@@ -1,6 +1,6 @@
 // DALANG ui: menu, battle (echo queue + lamp stance), map, codex, shop, rest, events.
 import { CARD_POOL, PUSAKA_POOL, FOE_POOL, BOSS_POOL, EVENT_POOL, JAMU_POOL, DALANGS, MODES, assertPools } from './data.js';
-import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS, useFinale, FINALE_COST, FINALE_DMG, VERSES, chooseVerse } from './engine.js';
+import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS, useFinale, FINALE_COST, FINALE_DMG, VERSES, chooseVerse, useTumbal, TUMBAL_HP } from './engine.js';
 import { makeRng, dailySeed } from './random.js';
 import { puppetSVG, lampSVG, batikStrip, gununganSVG, cardArtSVG, ALIRAN_COLOR, intentIcon, familyInfo } from './render.js';
 import { sfx, startAudio, toggleMute, isMuted, setMood } from './audio.js';
@@ -53,6 +53,7 @@ function act(name, arg) {
   else if (name === 'node') enterNode(+arg);
   else if (name === 'endturn') doEndTurn();
   else if (name === 'finale') doFinale();
+  else if (name === 'tumbal') doTumbal();
   else if (name === 'verse') { chooseVerse(S, arg); const v=VERSES.find(x=>x.id===arg); logMsg=`♪ ${v.name} carries Act ${S.act+1}.`; screen='map'; save(); render(); }
   else if (name === 'pos') { setLampPosition(S, arg); sfx('lamp'); logMsg = `Lamp ${arg}: echoes ${Math.round(LAMP_POSITIONS[arg].echoMult * 100)}%`; save(); render(); }
   else if (name === 'reward') pickReward(+arg);
@@ -102,7 +103,7 @@ function renderMenu() {
     <div class="aliran-badge" style="border-color:${ALIRAN_COLOR[d.aliran]};color:${ALIRAN_COLOR[d.aliran]}">${esc(d.aliran).toUpperCase()}</div><h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
   frame(`${gununganSVG('menu-gunungan')}<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
   <div class="tagline">Every card is the shadow of your deed — it returns to collect next turn. Move the lamp, and the past changes shape.</div>
-  <div class="mech-strip"><span>◆ Shadow Echo repeats every card</span><span>🔔 Saron Finale: 2 Beat charges = 9 AoE + burn</span><span>♪ Gamelan Beat: 3 aliran = +1 oil, draw 1</span><span>🎵 Sinden Verse: pick 1 of 3 kidung each act</span></div>
+  <div class="mech-strip"><span>◆ Shadow Echo</span><span>🔔 Saron Finale 9 AoE</span><span>♪ Beat: 3 aliran</span><span>🎵 Sinden Verse</span><span>🪔 Tumbal: −4 HP = tempo</span></div>
   <div class="dalang-row">${cards}</div>
   <div class="menu-bar">
     <select id="mode">${MODES.map((m) => `<option value="${m.id}" ${selMode === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
@@ -126,6 +127,7 @@ function renderHow() {
   <p><b>Gamelan Beat:</b> play cards of 3 different aliran (api, bumi, angin, bayangan) in one turn and the gamelan strikes — +1 lamp oil and draw 1. The beat meter sits under the turn timeline.</p>
   <p><b>Saron Finale:</b> every Gamelan Beat struck charges the great saron gong (max 3, charges carry between battles). Spend 2 charges from the battle bar to ring it — 9 damage and 2 burn to every foe.</p>
   <p><b>Sinden Verse:</b> at the start of each act, choose 1 of 3 kidung — Api (+2 on your first attack each turn), Banyu (echoes heal 2 HP each, max 4), or Angin (Gamelan Beat draws an extra card). The verse pill rides the top bar all act.</p>
+  <p><b>Tumbal Lampu:</b> once per battle, burn 4 HP to feed the lamp — +2 oil immediately, draw 1, and +1 saron charge. Tempo now, paid in boss-gate HP. The button sits beside Saron Finale and greys out once spent.</p>
   <p><b>Lamp Position (A/S/D):</b> Dekat = echoes 90%, −1 oil. Tengah = 60%. Jauh = 35%, +1 oil and draw. Your shadow length on the kelir follows the lamp.</p>
   <p>Click a card (or keys 1–9) to play it on the first living foe; click a foe first to aim. Space ends the turn. Draft cards, buy pusaka and jamu, rest or Tempa-forge upgrades, and cross 3 acts of 15 floors — the boss gate ends each act and the run.</p>
   <p>Modes: Campaign, Daily Seed, Endless Kelir, Tantangan modifiers, Boss Rush. Ten Tingkat Lampu ascensions raise foe strength.</p></div>
@@ -193,6 +195,7 @@ function renderBattle() {
   <div class="battle-bar">
     <div class="piles"><span>Draw ${S.drawPile.length}</span><span>Discard ${S.discardPile.length}</span><span>Exhaust ${S.exhaustPile.length}</span>
     <span>${S.jamu.map((j, i) => `<button class="btn small" data-act="jamu" data-arg="${i}" title="${esc(j.desc)}">${esc(j.name)}</button>`).join(' ')}</span></div>
+    <span class="finale-wrap"><button class="btn tumbal" data-act="tumbal" ${S.tumbalUsed || S.hp <= TUMBAL_HP ? 'disabled' : ''} title="Once per battle: burn ${TUMBAL_HP} HP for +2 oil, draw 1, +1 saron charge">🪔 Tumbal Lampu −${TUMBAL_HP} HP${S.tumbalUsed ? ' · spent' : ' = +2 oil, draw, charge'}</button></span>
     <span class="finale-wrap"><button class="btn finale ${(S.crescendo||0)>=FINALE_COST?'ready':''}" data-act="finale" ${(S.crescendo||0)>=FINALE_COST?'':'disabled'}>🔔 Saron Finale ${'●'.repeat(S.crescendo||0)}${'○'.repeat(3-(S.crescendo||0))} · ${FINALE_DMG} AoE+burn</button></span>
     <button class="btn primary" data-act="endturn" style="font-size:20px;padding:14px 34px">End Turn ⏎</button>
   </div>
@@ -233,6 +236,13 @@ function doFinale() {
   if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) { finishBattle(); return; }
   renderBattle();
   S.currentFoes.forEach((f, fi) => { const lost = before[fi] - f.hp; if (lost > 0) floatDmg(fi, lost); });
+}
+function doTumbal() {
+  const res = useTumbal(S, rng);
+  if (!res.ok) { logMsg = res.reason === 'too weak' ? 'Too weak to feed the lamp.' : 'Tumbal already spent this battle.'; renderBattle(); return; }
+  sfx('lamp'); bannerMsg = '🪔 TUMBAL LAMPU';
+  logMsg = `You burn ${TUMBAL_HP} HP: oil ${res.oil}, draw 1, saron charge ${res.charge}/3.`;
+  save(); renderBattle();
 }
 function doEndTurn() {
   const echoCount = S.echoQueue.length;
