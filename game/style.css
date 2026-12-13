@@ -491,3 +491,6 @@ h1.title{color:#ffd97a;text-shadow:0 3px 0 #7a4a1e,0 0 44px #e8a33dcc,0 10px 28p
 .btn.tumbal{font-size:15px;padding:12px 16px;border-color:#a33;color:#ffb0a0;background:linear-gradient(#3a1208,#200a04)}
 .btn.tumbal:not(:disabled){box-shadow:0 0 16px #ff5a3d66;animation:finalePulse 1.6s ease-in-out infinite}
 .btn.tumbal:disabled{opacity:.45;box-shadow:none}
+.btn.kelir{display:block;width:100%;margin-top:7px;font-size:14.5px;padding:8px 10px;border-color:#c9a6ff;color:#e6d9ff;background:linear-gradient(#2a1a4a,#160d2c)}
+.btn.kelir:not(:disabled){box-shadow:0 0 16px #9a86ff88;animation:finalePulse 1.6s ease-in-out infinite}
+.btn.kelir:disabled{opacity:.45;box-shadow:none}

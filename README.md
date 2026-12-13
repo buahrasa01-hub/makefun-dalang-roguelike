@@ -24,6 +24,9 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
   (+1 oil, draw 1) and charges the saron; spend 2 charges for 9 AoE + burn.
 - **Tumbal Lampu** — once per battle, burn 4 HP to feed the lamp: +2 oil,
   draw 1, +1 saron charge. Tempo now, paid in boss-gate HP.
+- **Kelir Balik** — once per battle, flip the screen: the whole Shadow Echo
+  queue fires immediately instead of next turn. Kill/block before the foe
+  intent lands, at the cost of next turn's free echo strike.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 

@@ -1,6 +1,6 @@
 // DALANG autoplay: pool asserts, 1000 heuristic full runs, determinism, echo projection.
 import { assertPools, CARD_POOL, FOE_POOL, DALANGS } from '../game/src/data.js';
-import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal } from '../game/src/engine.js';
+import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik } from '../game/src/engine.js';
 import { makeRng } from '../game/src/random.js';
 
 assertPools();
@@ -25,6 +25,7 @@ function botBattle(S, rng) {
       }
       if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) break;
     }
+    { const proj = playEchoProjection(S); const alive = S.currentFoes.filter((f) => f.alive && f.hp > 0); if (!S.kelirUsed && S.echoQueue.length >= 2 && alive.length && proj.dmg >= Math.min(...alive.map((f) => f.hp)) && (alive.some((f) => f.boss) || S.hp < 30)) useKelirBalik(S, rng); } // flip the screen for the kill
     if (!S.tumbalUsed && S.hp > 30 && S.lampOil === 0 && S.currentFoes.some((f) => f.boss && f.alive)) useTumbal(S, rng); // burn HP for tempo when starved
     if ((S.crescendo || 0) >= 2) useFinale(S, rng); // ring the saron when charged
     if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) { S.status = 'reward'; S.stats.battlesWon++; break; }
@@ -159,4 +160,22 @@ if (softlocks > 0) process.exit(1);
   const refusedWeak = useTumbal(S, rng).ok === false && S.hp === 4;
   console.log(`tumbal lampu: hp36/oil3/draw/charge=${ok1} once=${refused2} weakRefused=${refusedWeak} ${ok1&&refused2&&refusedWeak?'OK':'FAIL'}`);
   if (!(ok1 && refused2 && refusedWeak)) process.exit(1);
+}
+
+// kelir balik exactness: queue fires now at lamp scale, queue empties, once per battle, empty refused
+{
+  const rng = makeRng(41);
+  const S = createRunState(41, 'arjuna', 'campaign', 0);
+  initBattle(S, rng, [FOE_POOL[0].id], false);
+  setLampPosition(S, 'dekat');
+  const emptyRefused = useKelirBalik(S, rng).ok === false && !S.kelirUsed;
+  S.echoQueue = [{ name: 't', ops: [{ t: 'dmg', n: 10 }, { t: 'blk', n: 5 }], strength: 1 },
+                 { name: 'u', ops: [{ t: 'dmg', n: 10 }], strength: 1 }];
+  const hp0 = S.currentFoes[0].hp; S.block = 0;
+  const r = useKelirBalik(S, rng);
+  const firedOk = r.ok && r.fired === 2 && hp0 - S.currentFoes[0].hp === 18 && S.block === 5 && S.echoQueue.length === 0;
+  S.echoQueue = [{ name: 't', ops: [{ t: 'dmg', n: 10 }], strength: 1 }];
+  const onceRefused = useKelirBalik(S, rng).ok === false && S.echoQueue.length === 1;
+  console.log(`kelir balik: emptyRefused=${emptyRefused} fired2/dmg18/blk5=${firedOk} once=${onceRefused} ${emptyRefused&&firedOk&&onceRefused?'OK':'FAIL'}`);
+  if (!(emptyRefused && firedOk && onceRefused)) process.exit(1);
 }

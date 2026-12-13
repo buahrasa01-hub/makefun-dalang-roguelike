@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -122,6 +122,7 @@ export function initBattle(state, rng, foeIds, boss) {
   state.exhaustPile = [];
   state.lampOil = state.lampMax;
   state.tumbalUsed = false;
+  state.kelirUsed = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -378,4 +379,19 @@ export function useTumbal(state, rng) {
   state.crescendo = Math.min(3, (state.crescendo || 0) + 1);
   state.stats.tumbals = (state.stats.tumbals || 0) + 1;
   return { ok: true, hp: state.hp, oil: state.lampOil, charge: state.crescendo };
+}
+
+// Kelir Balik (Flip the Screen): once per battle, flip the kelir and fire the
+// whole Shadow Echo queue NOW instead of next turn — same lamp-scaled strength,
+// same Banyu heal. A tempo decision: take the kill / block before the foe intent
+// lands, and give up next turn's free echo strike to do it.
+export function useKelirBalik(state, rng) {
+  if (state.kelirUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  if (!state.echoQueue.length) return { ok: false, reason: 'no shadows' };
+  const fired = state.echoQueue.length;
+  state.kelirUsed = true;
+  playEchoes(state, rng);
+  state.stats.kelir = (state.stats.kelir || 0) + 1;
+  return { ok: true, fired };
 }
