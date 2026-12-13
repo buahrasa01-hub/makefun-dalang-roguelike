@@ -37,5 +37,11 @@ Click a foe to aim, click cards to play.
 (winrate printed), deterministic replay, exact echo projection.
 Balance at submission: ~37% bot winrate, zero softlocks.
 
+V2 visual overhaul: true wayang kulit language — strict-profile carved puppets
+(halus long-nose almond eye vs kasar round eye + fangs), pierced-hide gold
+filigree lit from inside, dark glowing kelir, gunungan/kayon looming behind
+menu and battle, drifting echo ghosts, flickering blencong lamp, swaying
+puppets, mixed-rarity hand (common/rare/epic/legend now really distributed),
+card emblems per aliran. Screenshots 1920x1080.
 All art is procedural SVG/CSS and all music synthesized WebAudio gamelan.
 Built with AI assistance (Codex + Muse) for make.fun. MIT licensed.

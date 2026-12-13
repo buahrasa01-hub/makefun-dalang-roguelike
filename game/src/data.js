@@ -231,11 +231,18 @@ function applyRider(aliran, opsList) {
 
 function buildCardPool() {
   const cards = [];
-  const rng = { weighted: () => ({ id: "common" }) };
+  // rarity by deterministic hash of the pattern name (weighted 52/30/14/4),
+  // cost-2 patterns shifted one tier rarer — real common/rare/epic/legend mix
+  const rarityOf = (kind) => {
+    let h = 2166136261;
+    for (const ch of kind.name) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    let roll = ((h >>> 0) % 100) - (kind.cost >= 2 ? 10 : 0);
+    return roll < 2 ? 'legend' : roll < 12 ? 'epic' : roll < 42 ? 'rare' : 'common';
+  };
   const seen = new Set();
   let uid = 0;
   for (const kind of KINDS) {
-    const rarity = rng.weighted(RARITY.map((r) => ({ id: r, weight: RARITY_WEIGHT[r] })), 'weight').id;
+    const rarity = rarityOf(kind);
     for (const aliranId of ALIRAN_IDS) {
       const riderOps = applyRider(aliranId, kind.ops);
       const name = `${kind.name} ${aliranId.charAt(0).toUpperCase() + aliranId.slice(1)}`;

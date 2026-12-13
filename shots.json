@@ -2,5 +2,5 @@
   { "name": "1-battle.jpg", "query": "?shot=battle" },
   { "name": "2-menu.jpg", "query": "?shot=menu" },
   { "name": "3-map.jpg", "query": "?shot=map" },
-  { "name": "4-codex.jpg", "query": "?shot=codex" }
+  { "name": "4-reward.jpg", "query": "?shot=reward" }
 ]

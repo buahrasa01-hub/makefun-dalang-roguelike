@@ -2,7 +2,7 @@
 import { CARD_POOL, PUSAKA_POOL, FOE_POOL, BOSS_POOL, EVENT_POOL, JAMU_POOL, DALANGS, MODES, assertPools } from './data.js';
 import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS } from './engine.js';
 import { makeRng, dailySeed } from './random.js';
-import { puppetSVG, lampSVG, batikStrip, ALIRAN_COLOR, intentIcon, familyInfo } from './render.js';
+import { puppetSVG, lampSVG, batikStrip, gununganSVG, cardArtSVG, ALIRAN_COLOR, intentIcon, familyInfo } from './render.js';
 import { sfx, startAudio, toggleMute, isMuted, setMood } from './audio.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -96,8 +96,8 @@ function renderMenu() {
   const cards = DALANGS.map((d, i) => `<div class="dalang-card ${selDalang === d.id ? 'sel' : ''}" data-act="dalang" data-arg="${d.id}">
     ${puppetSVG({ family: i, hero: true, accent: ALIRAN_COLOR[d.aliran] })}
     <h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
-  frame(`<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
-  <div class="tagline">Every card you play casts a shadow that strikes again next turn. The oil lamp is your energy — move it, and the echoes bend.</div>
+  frame(`${gununganSVG('menu-gunungan')}<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
+  <div class="tagline">Every card is the shadow of your deed — it returns to collect next turn. Move the lamp, and the past changes shape.</div>
   <div class="dalang-row">${cards}</div>
   <div class="menu-bar">
     <select id="mode">${MODES.map((m) => `<option value="${m.id}" ${selMode === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
@@ -130,7 +130,7 @@ function cardHTML(c, idx = -1) {
   return `<div class="card ${c.rarity} ${playable ? '' : 'unplayable'}" ${idx >= 0 ? `data-card="${idx}"` : ''}>
     <div class="cost">${c.cost}</div><h4>${esc(c.name)}</h4>
     <div class="meta" style="color:${ALIRAN_COLOR[c.aliran]}">${esc(c.aliran)} · ${esc(c.type)} · ${esc(c.rarity)}</div>
-    <div class="art">${puppetSVG({ family: c.id.charCodeAt(1) % 8, accent: ALIRAN_COLOR[c.aliran] })}</div>
+    <div class="art">${cardArtSVG(c)}</div>
     <p>${esc(c.desc)}</p>${idx >= 0 ? `<span class="key">${idx + 1}</span>` : ''}</div>`;
 }
 function foeHTML(f, i) {
@@ -158,7 +158,8 @@ function renderBattle() {
   const shadowW = { dekat: 340, tengah: 230, jauh: 140 }[S.lampPosition];
   setMood(S.currentFoes.some((f) => f.boss && f.alive) ? 'boss' : S.lampForecast[0]);
   frame(`${topbar()}
-  <div class="arena"><div class="kelir-back"></div><div class="floor-line"></div>
+  <div class="arena"><div class="kelir-back"></div>${gununganSVG('battle-gunungan')}<div class="floor-line"></div>
+    <div class="echo-ghosts">${puppetSVG({ hero: true, ghost: true })}${puppetSVG({ hero: true, ghost: true })}</div>
     <div class="lamp-panel">${lampSVG(S.lampForecast[0])}
       <div class="energy">${S.lampOil}/${S.lampMax}<small>LAMP OIL</small></div>
       <div><div class="forecast">${fc}</div>
@@ -224,7 +225,7 @@ function finishBattle(fromEnd = false) {
 }
 function renderReward() {
   const choices = (S.rewardChoices || []).filter((c) => c.id !== 'skip');
-  frame(`${topbar()}<div class="panel" style="max-width:900px"><h2>Victory — Draft a Card</h2>
+  frame(`${topbar()}<div class="panel" style="max-width:960px">${gununganSVG('reward-gunungan')}<h2>Victory — Draft a Card</h2>
   <p>The kelir dims. Choose one puppet for your deck, or skip for +15 gold.</p>
   <div class="choice-row">${choices.map((c, i) => `<div data-reward="${i}" style="cursor:pointer">${cardHTML(c)}</div>`).join('')}</div>
   <div class="choice-row"><button class="btn" data-act="reward" data-arg="3">Skip (+15 gold)</button></div></div>`, S.act);
@@ -421,6 +422,15 @@ function onKey(e) {
 function shotScene(shot) {
   document.addEventListener('keydown', onKey);
   if (shot === 'codex') { screen = 'codex'; renderCodex(); return; }
+  if (shot === 'reward') {
+    rng = makeRng(20261213); S = createRunState(20261213, 'kresna', 'campaign', 0);
+    S.act = 1; S.floor = 8; S.gold = 214; S.pusaka = ['p0', 'p40', 'p80', 'p120'];
+    const pick = (aliran, rarity, type) => CARD_POOL.find((c) => !c.upgraded && c.aliran === aliran && c.rarity === rarity && c.type === type)
+      || CARD_POOL.find((c) => !c.upgraded && c.aliran === aliran && c.type === type);
+    S.rewardChoices = [pick('api', 'legend', 'attack'), pick('bayangan', 'epic', 'power'), pick('bumi', 'rare', 'skill'),
+      { id: 'skip', name: 'Skip', type: 'skip' }];
+    screen = 'reward'; renderReward(); return;
+  }
   if (shot === 'menu') { screen = 'menu'; renderMenu(); return; }
   rng = makeRng(20261213);
   S = createRunState(20261213, 'kresna', 'campaign', 0);
@@ -434,13 +444,17 @@ function shotScene(shot) {
     screen = 'map'; renderMap(); return;
   }
   // battle: mid-fight, echo queue filled, lamp forecast visible
-  const foes = FOE_POOL.filter((f) => f.act === 1 && !f.elite).slice(0, 2).map((f) => f.id);
-  const elite = FOE_POOL.find((f) => f.act === 1 && f.elite);
-  initBattle(S, rng, [...foes, elite.id], false);
+  const boss = BOSS_POOL.find((b) => b.act === 1) || BOSS_POOL[0];
+  initBattle(S, rng, [boss.id], true);
+  // mixed hand for the cover shot: 4 aliran x attack/skill/power, rare->legend
+  const pick = (aliran, rarity, type) => CARD_POOL.find((c) => !c.upgraded && c.aliran === aliran && c.rarity === rarity && c.type === type)
+    || CARD_POOL.find((c) => !c.upgraded && c.aliran === aliran && c.type === type);
+  S.hand = [pick('api', 'legend', 'attack'), pick('bayangan', 'epic', 'power'), pick('bumi', 'rare', 'skill'),
+    pick('angin', 'common', 'attack'), pick('api', 'rare', 'skill')].filter(Boolean);
   S.act = 1; S.floor = 8; S.battleTurn = 3; S.hp = 54; S.block = 9; S.lampOil = 3;
   S.lampForecast = ['bright', 'dim', 'bright']; S.lampPosition = 'dekat';
   S.currentFoes[0].hp = Math.ceil(S.currentFoes[0].maxHp * 0.55);
-  S.currentFoes[0].statusEffects = [{ s: 'burn', n: 3 }];
+  S.currentFoes[0].statusEffects = [{ s: 'burn', n: 3 }, { s: 'vuln', n: 2 }]; S.currentFoes[0].phase = 2;
   S.echoQueue = [
     { name: S.hand[0]?.name || 'Menikam Bayangan', ops: [{ t: 'dmg', n: 9 }], strength: 1 },
     { name: 'Perisai Kelir', ops: [{ t: 'blk', n: 8 }], strength: 1 },

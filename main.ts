@@ -1,7 +1,7 @@
 // DALANG: Bayangan Terakhir — every card echoes next turn, lamp stance bends energy:
 // 384 cards (768 forms), 160 pusaka, 120 foes, 15 three-phase bosses, 90 events,
 // 5 dalangs, 180-room kelir. A wayang shadow-puppet roguelike deckbuilder (Node 22,
-// standard library only): you are the dalang, cards are carved puppets on a cream
+// standard library only): you are the dalang, cards are carved profile puppets on a dark glowing
 // kelir screen lit by an oil lamp. Every card played casts a shadow that repeats
 // next turn (Shadow Echo queue with exact hover projection); energy is lamp oil
 // under a Bright/Dim flicker forecast, and lamp position Dekat/Tengah/Jauh bends
