@@ -1,6 +1,6 @@
 // DALANG autoplay: pool asserts, 1000 heuristic full runs, determinism, echo projection.
 import { assertPools, CARD_POOL, FOE_POOL, DALANGS } from '../game/src/data.js';
-import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon, useSembunyiBayang, playEchoes, useBangkitBayang, bangkitTarget, useTundaLakon, useCerminKelir, incomingIntent, useUtangLampu, useSimpanWayang } from '../game/src/engine.js';
+import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon, useSembunyiBayang, playEchoes, useBangkitBayang, bangkitTarget, useTundaLakon, useCerminKelir, incomingIntent, useUtangLampu, useSimpanWayang, usePecahKelir } from '../game/src/engine.js';
 import { makeRng } from '../game/src/random.js';
 
 assertPools();
@@ -36,6 +36,7 @@ function botBattle(S, rng) {
     if (!S.utangUsed && S.lampOil === 0 && S.hand.some((c) => c.cost >= 1 && c.cost <= 2) && S.currentFoes.some((f) => f.alive && f.boss)) { if (useUtangLampu(S).ok) continue; } // borrow oil to play on vs boss, repay next turn
     if (!S.simpanUsed && S.hand.length >= 2 && S.hand.some((c) => echoScore({ ops: c.ops, strength: 1 }) >= 16) && S.currentFoes.some((f) => f.alive && f.boss)) useSimpanWayang(S); // keep the unaffordable finisher for next turn vs boss
     if (!S.tumbalUsed && S.hp > 30 && S.lampOil === 0 && S.currentFoes.some((f) => f.boss && f.alive)) useTumbal(S, rng); // burn HP for tempo when starved
+    { const alive = S.currentFoes.filter((f) => f.alive && f.hp > 0); if (!S.pecahUsed && (S.block || 0) >= 8 && alive.length && S.block >= Math.min(...alive.map((f) => f.hp + (f.block || 0))) && alive.some((f) => f.boss)) usePecahKelir(S, rng); } // shatter block for the kill vs boss
     if ((S.crescendo || 0) >= 2) useFinale(S, rng); // ring the saron when charged
     if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) { S.status = 'reward'; S.stats.battlesWon++; break; }
     endTurn(S, rng);
@@ -358,4 +359,20 @@ if (softlocks > 0) process.exit(1);
   const smallRefused = useSimpanWayang(S).ok === false;
   console.log(`simpan wayang: arm=${armOk} once=${onceRefused} kept+drawTo5=${keptOk} smallRefused=${smallRefused} ${armOk&&onceRefused&&keptOk&&smallRefused?'OK':'FAIL'}`);
   if (!(armOk && onceRefused && keptOk && smallRefused)) process.exit(1);
+}
+
+// pecah kelir exactness: block -> AoE damage, block consumed, once per battle, small block refused
+{
+  const rng = makeRng(777); const S = createRunState(777, 'kresna', 'campaign', 0);
+  initBattle(S, rng, [FOE_POOL[0].id, FOE_POOL[1].id], false);
+  S.currentFoes.forEach((f) => { f.hp = 50; f.maxHp = 50; f.block = 0; f.alive = true; });
+  S.block = 2;
+  const smallRefused = usePecahKelir(S, rng).ok === false && S.block === 2;
+  S.block = 11;
+  const r = usePecahKelir(S, rng);
+  const shatterOk = r.ok && r.dmg === 11 && r.targets === 2 && S.block === 0 && S.currentFoes.every((f) => f.hp === 39);
+  S.block = 11;
+  const onceRefused = usePecahKelir(S, rng).ok === false;
+  console.log(`pecah kelir: smallRefused=${smallRefused} shatter11AoE=${shatterOk} once=${onceRefused} ${smallRefused&&shatterOk&&onceRefused?'OK':'FAIL'}`);
+  if (!(smallRefused && shatterOk && onceRefused)) process.exit(1);
 }

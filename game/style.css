@@ -639,3 +639,10 @@ h1.title{background:linear-gradient(#fff3c8,#ffd97a 45%,#b5762a 78%,#ffe9b0);
 .gs-hero{left:176px}.gs-foe{right:168px;opacity:.4}
 h1.title{background:linear-gradient(#fff8dc,#ffe9a8 42%,#e8a33d 76%,#fff3c8);
  -webkit-background-clip:text;background-clip:text}
+
+.btn.pecah{border-color:#ff8a7a;color:#ffe0d6;background:linear-gradient(#4a140d,#2a0a06)}
+.btn.pecah:not(:disabled){box-shadow:0 0 16px #ff5a3d66;animation:finalePulse 1.6s ease-in-out infinite}
+.btn.pecah:disabled{opacity:.45;box-shadow:none}
+.battle-bar{gap:3px}
+.battle-bar .btn{font-size:10.5px;padding:9px 6px}
+.mech-strip{gap:2px}.mech-strip span{font-size:9px;padding:4px 4px}

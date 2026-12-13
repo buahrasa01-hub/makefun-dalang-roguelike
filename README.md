@@ -48,6 +48,9 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
 - **Simpan Wayang** — once per battle, keep your whole hand at end of
   turn instead of discarding; next turn draws only back up to five.
   Hold the unaffordable finisher for the boss phase.
+- **Pecah Kelir** — once per battle, shatter the screen: all your block
+  (3+) becomes damage to every foe and the shield is gone. Convert a
+  block-heavy turn into a finisher, or keep the shield and live.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 

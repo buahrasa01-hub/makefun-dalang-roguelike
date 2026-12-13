@@ -136,6 +136,7 @@ export function initBattle(state, rng, foeIds, boss) {
   state.oilDebt = 0;
   state.simpanUsed = false;
   state.simpanArmed = false;
+  state.pecahUsed = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -621,4 +622,23 @@ export function useSimpanWayang(state) {
   state.simpanArmed = true;
   state.stats.simpan = (state.stats.simpan || 0) + 1;
   return { ok: true, retained: state.hand.length };
+}
+
+// Pecah Kelir (Shatter the Screen): once per battle, shatter the kelir itself —
+// every point of block you are holding becomes damage to ALL foes, and the
+// block is gone. A conversion decision: a block-heavy turn (Padam Lampu, echo
+// block, Cermin) turns into a finisher, but the boss intent then lands on bare
+// HP. Shatter for the kill, or keep the shield and live.
+export function usePecahKelir(state, rng) {
+  if (state.pecahUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  const alive = state.currentFoes.filter((f) => f.alive && f.hp > 0);
+  if (!alive.length) return { ok: false, reason: 'no foes' };
+  const dmg = state.block || 0;
+  if (dmg < 3) return { ok: false, reason: 'block too small' };
+  state.pecahUsed = true;
+  state.block = 0;
+  applyOps(state, [{ t: 'aoe', n: dmg }], rng, 0);
+  state.stats.pecah = (state.stats.pecah || 0) + 1;
+  return { ok: true, dmg, targets: alive.length };
 }
