@@ -205,3 +205,90 @@ h1.title{font-size:82px;text-shadow:0 3px 0 #7a4a1e,0 0 42px #e8a33daa,0 10px 28
 .foe.boss .puppet{height:260px}
 .intent{top:-38px;font-size:28px;padding:4px 18px}
 .choice-row .card .art{height:74px}.choice-row .card .art .card-art{height:74px}
+
+/* ===== v6 thumbnail pass: cover reads at 768px, nothing clipped ===== */
+.screen{padding:36px 44px 30px}
+.topbar{gap:12px}
+.pill{padding:5px 13px}
+/* battle: fit hand fully, lamp rays, looming gunungan, bigger intent */
+.arena{height:350px;margin-top:6px}
+.kelir-back{background:radial-gradient(ellipse at 44% 38%,#b57a2e 0%,#6b4214 28%,#2e1c44 60%,#0d0817 100%)}
+.kelir-rays{position:absolute;inset:0;z-index:1;pointer-events:none;background:conic-gradient(from 200deg at 18% 8%,transparent 0deg,#ffd97a1f 9deg,transparent 20deg,#ffd97a14 34deg,transparent 48deg,#ffd97a1a 66deg,transparent 84deg);mix-blend-mode:screen}
+.kelir-back::before{background:repeating-linear-gradient(90deg,transparent 0 118px,#ffd97a14 118px 120px),radial-gradient(circle at 12% 10%,#ffd97a55,transparent 22%),radial-gradient(circle at 88% 12%,#ff8a5e33,transparent 24%)}
+.battle-gunungan{height:342px;opacity:.52;filter:drop-shadow(0 0 26px #e8a33d88)}
+.floor-line{bottom:26px}
+.lamp-panel{transform:scale(.68);left:8px;top:4px}
+.hero-wrap{left:10px;width:232px;bottom:10px}
+.hero-wrap .puppet{height:238px}
+.foes{right:10px}
+.foe{width:238px}.foe .puppet{height:240px}
+.foe.boss{width:290px}.foe.boss .puppet{height:248px}
+.intent{top:-34px;font-size:27px;padding:4px 18px;box-shadow:0 0 22px #000a,0 0 14px #ffd97a66}
+.echo-ghosts{left:188px;bottom:34px}
+.echo-ghosts .puppet{height:192px;opacity:.34}
+.echo-queue{left:248px;bottom:14px;min-width:218px;padding:8px 14px;border-width:2.5px;box-shadow:0 10px 26px #000b,0 0 18px #e9b94944}
+.echo-queue h4{font-size:15px}
+.echo-queue .echo-item{font-size:15.5px}
+.echo-queue .proj{font-size:16px}
+.battle-bar{margin-top:4px}
+.battle-bar .btn.primary{font-size:19px!important;padding:11px 32px!important}
+.hand{height:184px;gap:13px}
+.card{width:168px;height:174px}
+.hand .card:nth-child(1){transform:rotate(-2.4deg) translateY(4px)}
+.hand .card:nth-child(2){transform:rotate(-1.1deg)}
+.hand .card:nth-child(4){transform:rotate(1.1deg)}
+.hand .card:nth-child(5){transform:rotate(2.4deg) translateY(4px)}
+.hand .card:hover{transform:translateY(-20px) scale(1.06) rotate(0deg)}
+.card .art{height:56px}.card .art .card-art{height:56px}
+.card p{font-size:13px}
+/* menu: dalangs fill the frame */
+h1.title{font-size:78px;letter-spacing:18px}
+.subtitle{font-size:23px}
+.tagline{font-size:17px}
+.dalang-row{gap:14px;margin:16px 0 12px}
+.dalang-card{width:224px;padding:8px 10px 12px}
+.dalang-card .puppet{height:206px}
+.dalang-card h3{font-size:25px}
+.dalang-card.sel{box-shadow:0 0 0 3px #2f7d6b,0 0 30px #2f7d6b88,0 16px 34px #000b}
+.menu-bar{margin-top:12px}
+.counts{margin:10px 0 4px}
+.counts .pill{font-size:16.5px;padding:7px 18px;border:1.5px solid #b5762a66}
+.screen>.menu-gunungan{opacity:.4}
+/* map: kelir scenery, typed nodes, glowing route */
+.map-wrap{background:radial-gradient(ellipse at 18% 88%,#2f5a3a55,transparent 42%),radial-gradient(ellipse at 84% 10%,#8a211844,transparent 40%),radial-gradient(ellipse at 50% 38%,#4a3012,#201306 55%,#0d0817)}
+.map-wrap::before{content:'';position:absolute;inset:auto 0 0 0;height:120px;background:radial-gradient(ellipse at 12% 110%,#3a5a2e88,transparent 55%),radial-gradient(ellipse at 48% 115%,#2b442388,transparent 55%),radial-gradient(ellipse at 86% 110%,#3a5a2e77,transparent 55%);pointer-events:none}
+.map-node{width:48px;height:48px;margin:-24px;font-size:21px}
+.map-node.type-elite{background:#5a3a08;color:#ffd97a;border-color:#ffd97a}
+.map-node.type-shop{background:#123a44;color:#7fe3d0}
+.map-node.type-rest{background:#232a5e;color:#cdd6ff}
+.map-node.type-event{background:#3a235e;color:#d8bfff}
+.map-node.done{background:#2f7d6b;color:#fff}
+.map-node.avail{background:#ffd97a;color:#3a2110;box-shadow:0 0 0 5px #2f7d6baa,0 0 24px #ffd97a99}
+.map-node.boss{width:68px;height:68px;margin:-34px;font-size:30px;box-shadow:0 0 0 4px #00000066,0 0 28px #ff6b5e88}
+.map-legend{position:absolute;right:16px;top:10px;font-size:15px;font-weight:bold;background:#170d05cc;border:2px solid #b5762a;border-radius:999px;padding:6px 16px;z-index:4}
+.map-edge{position:absolute;top:50%;transform:translateY(-50%) rotate(-90deg);font-size:13px;letter-spacing:4px;color:#c9a86a;z-index:2}
+.map-edge.start{left:-8px}.map-edge.gate{right:-16px;color:#ff9a7a}
+/* reward: wide panel, big draft cards */
+.panel{margin:14px auto;padding:18px 34px 20px}
+.reward-panel{max-width:1040px!important;background:radial-gradient(circle at 50% 0%,#e8a33d33,transparent 46%),linear-gradient(#2b1a42f5,#170d05fa)}
+.reward-gunungan{height:104px}
+.panel h2{font-size:42px}
+.reward-strip{display:flex;gap:12px;justify-content:center;margin-top:10px}
+.choice-row{gap:22px;margin-top:16px}
+.choice-row .card{width:198px;height:214px}
+.choice-row .card .art{height:88px}.choice-row .card .art .card-art{height:88px}
+.choice-row .card h4{font-size:18px}
+.choice-row .card p{font-size:14px}
+
+/* v6b fit */
+.reward-panel{width:min(1040px,100%)}
+.map-edge.gate{right:2px}
+.map-edge.start{left:2px}
+
+/* v6c: reward cards fill panel, drop clipped gate label */
+.map-edge.gate{display:none}
+.choice-row{gap:28px}
+.choice-row .card{width:232px;height:242px}
+.choice-row .card .art{height:106px}.choice-row .card .art .card-art{height:106px}
+.choice-row .card h4{font-size:19px}
+.choice-row .card p{font-size:15px}

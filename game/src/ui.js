@@ -158,7 +158,7 @@ function renderBattle() {
   const shadowW = { dekat: 340, tengah: 230, jauh: 140 }[S.lampPosition];
   setMood(S.currentFoes.some((f) => f.boss && f.alive) ? 'boss' : S.lampForecast[0]);
   frame(`${topbar()}
-  <div class="arena"><div class="kelir-back"></div>${gununganSVG('battle-gunungan')}<div class="floor-line"></div>
+  <div class="arena"><div class="kelir-back"></div><div class="kelir-rays"></div>${gununganSVG('battle-gunungan')}<div class="floor-line"></div>
     <div class="echo-ghosts">${puppetSVG({ hero: true, ghost: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}${puppetSVG({ hero: true, ghost: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div>
     <div class="lamp-panel">${lampSVG(S.lampForecast[0])}
       <div class="energy">${S.lampOil}/${S.lampMax}<small>LAMP OIL</small></div>
@@ -225,8 +225,9 @@ function finishBattle(fromEnd = false) {
 }
 function renderReward() {
   const choices = (S.rewardChoices || []).filter((c) => c.id !== 'skip');
-  frame(`${topbar()}<div class="panel" style="max-width:960px">${gununganSVG('reward-gunungan')}<h2>Victory — Draft a Card</h2>
+  frame(`${topbar()}<div class="panel reward-panel">${gununganSVG('reward-gunungan')}<h2>Victory — Draft a Card</h2>
   <p>The kelir dims. Choose one puppet for your deck, or skip for +15 gold.</p>
+  <div class="reward-strip"><span class="pill">Boss felled · Act ${S.act + 1}</span><span class="pill">Gold <b>${S.gold}</b></span><span class="pill">Pusaka <b>${S.pusaka.length}</b></span><span class="pill">Deck <b>${S.deck.length}</b> cards</span></div>
   <div class="choice-row">${choices.map((c, i) => `<div data-reward="${i}" style="cursor:pointer">${cardHTML(c)}</div>`).join('')}</div>
   <div class="choice-row"><button class="btn" data-act="reward" data-arg="3">Skip (+15 gold)</button></div></div>`, S.act);
   bind();
@@ -255,17 +256,19 @@ function renderMap() {
   for (const n of nodes) for (const lid of n.links) {
     const t = nodes.find((x) => x.id === lid); if (!t) continue;
     const a = pos(n), b = pos(t);
-    lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${avail.has(lid) ? '#2f7d6b' : '#7a4a1e55'}" stroke-width="${avail.has(lid) ? 3.4 : 1.8}"/>`;
+    const hot = avail.has(lid) || (n.visited && t.visited);
+    lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${hot ? '#35c9a7' : '#8a5a2a66'}" stroke-width="${hot ? 5 : 2}" ${hot ? 'style="filter:drop-shadow(0 0 5px #35c9a7)"' : ''}/>`;
   }
   const nodeHTML = nodes.map((n) => {
     const p = pos(n), idx = S.map.indexOf(n);
     const cls = n.visited ? 'done' : avail.has(n.id) ? 'avail' : '';
-    return `<div class="map-node ${cls} ${n.type === 'boss' ? 'boss' : ''}" style="left:${p.x}px;top:${p.y}px" ${avail.has(n.id) ? `data-act="node" data-arg="${idx}"` : ''} title="${n.type}">${NODE_ICON[n.type]}</div>`;
+    return `<div class="map-node type-${n.type} ${cls} ${n.type === 'boss' ? 'boss' : ''}" style="left:${p.x}px;top:${p.y}px" ${avail.has(n.id) ? `data-act="node" data-arg="${idx}"` : ''} title="${n.type}">${NODE_ICON[n.type]}</div>`;
   }).join('');
   frame(`${topbar(`<span class="pill">180 rooms · Act ${S.act + 1} of 3</span>`)}
   <h2 style="text-align:center;font-size:30px;margin-top:4px">Kelir Map — Act ${S.act + 1}: ${['The Village Screen', 'The River of Shadows', 'The Last Lamp'][S.act]}</h2>
   <div class="map-wrap"><svg class="map-svg" viewBox="0 0 1192 520" preserveAspectRatio="none">${lines}</svg>${nodeHTML}
-  <div style="position:absolute;right:18px;top:12px;font-size:15px;font-weight:bold">⚔ battle · ★ elite · ◉ shop · ☾ rest · ? event · ♛ boss gate</div></div>`, S.act);
+  <div class="map-edge start">START</div><div class="map-edge gate">BOSS GATE</div>
+  <div class="map-legend">⚔ battle · ★ elite · ◉ shop · ☾ rest · ? event · ♛ boss gate</div></div>`, S.act);
   bind();
 }
 function enterNode(idx) {
