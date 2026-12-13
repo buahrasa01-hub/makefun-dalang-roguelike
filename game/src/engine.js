@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false, tundaUsed: false, foeDelayed: false, cerminUsed: false, mirrorArmed: false, utangUsed: false, oilDebt: 0, simpanUsed: false, simpanArmed: false, bayarUsed: false,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false, tundaUsed: false, foeDelayed: false, cerminUsed: false, mirrorArmed: false, utangUsed: false, oilDebt: 0, simpanUsed: false, simpanArmed: false, bayarUsed: false, redamUsed: false,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -138,6 +138,7 @@ export function initBattle(state, rng, foeIds, boss) {
   state.simpanArmed = false;
   state.pecahUsed = false;
   state.bayarUsed = false;
+  state.redamUsed = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -664,4 +665,24 @@ export function useBayarLakon(state, rng) {
   drawCard(state, rng);
   state.stats.bayar = (state.stats.bayar || 0) + 1;
   return { ok: true, dmg: BAYAR_DMG, gold: state.gold, targets: alive.length };
+}
+
+// Redam Gong (Muffle the Gong): once per battle, press a palm to the great
+// saron instead of ringing it — spend 1 crescendo charge to heal 5 HP and
+// gain 7 block. The charge is half a Finale (9 AoE + burn); muffling it is
+// survival now versus the finisher a Beat later. Muffle at 1 charge when a
+// boss slam is coming, or hold both charges and ring the gong.
+export const REDAM_HEAL = 5;
+export const REDAM_BLOCK = 7;
+export function useRedamGong(state) {
+  if (state.redamUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  if ((state.crescendo || 0) < 1) return { ok: false, reason: 'no charge' };
+  state.redamUsed = true;
+  state.crescendo -= 1;
+  const healed = Math.min(REDAM_HEAL, state.maxHp - state.hp);
+  state.hp += healed;
+  state.block = (state.block || 0) + REDAM_BLOCK;
+  state.stats.redam = (state.stats.redam || 0) + 1;
+  return { ok: true, healed, block: state.block, charge: state.crescendo };
 }

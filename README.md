@@ -53,6 +53,9 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
   block-heavy turn into a finisher, or keep the shield and live.
 - **Bayar Lakon** — once per battle, throw 30 gold at the kelir: 12 damage
   to every foe and draw 1. Shop money later, or a finisher right now.
+- **Redam Gong** — once per battle, muffle the saron instead of ringing
+  it: spend 1 crescendo charge to heal 5 HP and gain 7 block. Half a
+  Finale, traded for survival.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 
