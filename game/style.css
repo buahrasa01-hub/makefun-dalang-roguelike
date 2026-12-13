@@ -165,3 +165,43 @@ input[type=search]{font-family:inherit;font-size:16px;padding:9px 14px;border-ra
 .dalang-card .puppet{height:158px}
 .lamp-panel{transform:scale(.88)}
 .battle-gunungan{opacity:.34}
+
+/* ===== v4 detail pass (Bayu: gambar wayang kurang detail) ===== */
+#stage{background:radial-gradient(ellipse at 50% 30%,#6b3d12 0%,#3a2410 32%,#1d1433 66%,#0b0716 100%)}
+h1.title{font-size:82px;text-shadow:0 3px 0 #7a4a1e,0 0 42px #e8a33daa,0 10px 28px #000}
+.dalang-row{gap:14px;margin:14px 0 10px}
+.dalang-card{width:220px;padding:8px 10px 12px;border-radius:16px;background:linear-gradient(#2b1a42f2,#170d05fa);box-shadow:0 16px 34px #000b,inset 0 0 44px #e8a33d26}
+.dalang-card .puppet{height:186px;filter:drop-shadow(10px 6px 8px #000c) drop-shadow(0 0 14px #e8a33d44)}
+.dalang-card h3{font-size:24px;margin-top:2px}
+.screen>.menu-gunungan{opacity:.34;height:660px;top:-24px}
+.kelir-back{background:radial-gradient(ellipse at 46% 40%,#9a6528 0%,#57350f 30%,#2a1a3d 62%,#0d0817 100%)}
+.kelir-back::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,transparent 42%,#00000088 100%);pointer-events:none}
+.floor-line{bottom:30px;height:18px;background:repeating-linear-gradient(90deg,#46682f 0 42px,#2b4423 42px 48px,#5a7f3a 48px 52px);border-top:3px solid #93b45e;box-shadow:0 -4px 18px #0009}
+.hero-wrap{left:18px;width:226px;bottom:12px}
+.hero-wrap .puppet{height:252px;filter:drop-shadow(22px 10px 12px #000d) drop-shadow(0 0 22px #e8a33d66)}
+.foes{right:14px}
+.foe{width:232px}.foe .puppet{height:248px;filter:drop-shadow(-20px 10px 12px #000d) drop-shadow(0 0 22px #ff6b5e55)}
+.foe.boss{width:282px}.foe.boss .puppet{height:272px}
+.intent{top:-44px;font-size:32px;padding:6px 20px}
+.lamp-panel{transform:scale(.8);left:12px;top:6px;background:#170d05d9}
+.echo-queue{left:252px;bottom:20px;padding:7px 12px;background:#2b1c10c9}
+.echo-ghosts{left:196px;bottom:40px}
+.echo-ghosts .puppet{height:204px;opacity:.3;filter:blur(1.6px) drop-shadow(0 0 18px #9a86ff)}
+.echo-ghosts .puppet:nth-child(2){opacity:.2}
+.battle-gunungan{height:386px;opacity:.4}
+.hand{height:202px}
+.card{width:164px;height:182px;border-radius:15px;box-shadow:0 12px 24px #0008}
+.card .art{height:60px}.card .art .card-art{height:60px}
+.card h4{font-size:17px}
+.map-wrap{background:radial-gradient(ellipse at 50% 38%,#402a12,#1d1206 55%,#0d0817)}
+.map-node{box-shadow:0 0 0 3px #00000055,0 0 16px #e8a33d55}
+.panel{border-radius:20px}
+.reward-gunungan{height:132px}
+.choice-row .card{width:176px;height:196px}
+.mini .puppet{height:132px}
+/* v4b fit: crowns clear of lamp panel / intent */
+.lamp-panel{transform:scale(.74)}
+.hero-wrap .puppet{height:240px}
+.foe.boss .puppet{height:260px}
+.intent{top:-38px;font-size:28px;padding:4px 18px}
+.choice-row .card .art{height:74px}.choice-row .card .art .card-art{height:74px}
