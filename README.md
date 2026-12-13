@@ -27,6 +27,8 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
 - **Kelir Balik** — once per battle, flip the screen: the whole Shadow Echo
   queue fires immediately instead of next turn. Kill/block before the foe
   intent lands, at the cost of next turn's free echo strike.
+- **Bayang Ganda** — once per battle, split the lamp: copy your strongest
+  queued shadow so it echoes twice. Twin a fat attack, then Kelir Balik.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 

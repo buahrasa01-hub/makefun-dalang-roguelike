@@ -494,3 +494,8 @@ h1.title{color:#ffd97a;text-shadow:0 3px 0 #7a4a1e,0 0 44px #e8a33dcc,0 10px 28p
 .btn.kelir{display:block;width:100%;margin-top:7px;font-size:14.5px;padding:8px 10px;border-color:#c9a6ff;color:#e6d9ff;background:linear-gradient(#2a1a4a,#160d2c)}
 .btn.kelir:not(:disabled){box-shadow:0 0 16px #9a86ff88;animation:finalePulse 1.6s ease-in-out infinite}
 .btn.kelir:disabled{opacity:.45;box-shadow:none}
+
+.btn.bayang{display:block;width:100%;margin-top:6px;font-size:14px;padding:7px 10px;border-color:#7ee0c2;color:#d8fff2;background:linear-gradient(#0d3a2e,#06231b)}
+.btn.bayang:not(:disabled){box-shadow:0 0 16px #2ee6a866;animation:finalePulse 1.6s ease-in-out infinite}
+.btn.bayang:disabled{opacity:.45;box-shadow:none}
+.btn.kelir{padding:7px 10px}

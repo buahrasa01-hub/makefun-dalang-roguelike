@@ -1,6 +1,6 @@
 // DALANG autoplay: pool asserts, 1000 heuristic full runs, determinism, echo projection.
 import { assertPools, CARD_POOL, FOE_POOL, DALANGS } from '../game/src/data.js';
-import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik } from '../game/src/engine.js';
+import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore } from '../game/src/engine.js';
 import { makeRng } from '../game/src/random.js';
 
 assertPools();
@@ -25,6 +25,7 @@ function botBattle(S, rng) {
       }
       if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) break;
     }
+    if (!S.bayangUsed && S.echoQueue.length >= 3 && Math.max(...S.echoQueue.map(echoScore)) >= 6 && S.currentFoes.some((f) => f.alive && (f.boss || f.hp > 25))) useBayangGanda(S); // twin the fattest shadow
     { const proj = playEchoProjection(S); const alive = S.currentFoes.filter((f) => f.alive && f.hp > 0); if (!S.kelirUsed && S.echoQueue.length >= 2 && alive.length && proj.dmg >= Math.min(...alive.map((f) => f.hp)) && (alive.some((f) => f.boss) || S.hp < 30)) useKelirBalik(S, rng); } // flip the screen for the kill
     if (!S.tumbalUsed && S.hp > 30 && S.lampOil === 0 && S.currentFoes.some((f) => f.boss && f.alive)) useTumbal(S, rng); // burn HP for tempo when starved
     if ((S.crescendo || 0) >= 2) useFinale(S, rng); // ring the saron when charged
@@ -178,4 +179,20 @@ if (softlocks > 0) process.exit(1);
   const onceRefused = useKelirBalik(S, rng).ok === false && S.echoQueue.length === 1;
   console.log(`kelir balik: emptyRefused=${emptyRefused} fired2/dmg18/blk5=${firedOk} once=${onceRefused} ${emptyRefused&&firedOk&&onceRefused?'OK':'FAIL'}`);
   if (!(emptyRefused && firedOk && onceRefused)) process.exit(1);
+}
+
+// bayang ganda exactness: copies strongest shadow, queue +1, once per battle, empty refused
+{
+  const rng = makeRng(53);
+  const S = createRunState(53, 'arjuna', 'campaign', 0);
+  initBattle(S, rng, [FOE_POOL[0].id], false);
+  const emptyRefused = useBayangGanda(S).ok === false && !S.bayangUsed;
+  S.echoQueue = [{ name: 'small', ops: [{ t: 'dmg', n: 4 }], strength: 1 },
+                 { name: 'fat', ops: [{ t: 'dmg', n: 9 }, { t: 'st', s: 'burn', n: 2 }], strength: 1 },
+                 { name: 'wall', ops: [{ t: 'blk', n: 8 }], strength: 1 }];
+  const r = useBayangGanda(S);
+  const copyOk = r.ok && r.copied === 'fat' && S.echoQueue.length === 4 && S.echoQueue[3].name === 'fat (twin)' && S.echoQueue[3].ops[0].n === 9;
+  const onceRefused = useBayangGanda(S).ok === false && S.echoQueue.length === 4;
+  console.log(`bayang ganda: emptyRefused=${emptyRefused} copiedFat/queue4=${copyOk} once=${onceRefused} ${emptyRefused&&copyOk&&onceRefused?'OK':'FAIL'}`);
+  if (!(emptyRefused && copyOk && onceRefused)) process.exit(1);
 }

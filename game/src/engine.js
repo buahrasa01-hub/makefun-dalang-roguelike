@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -123,6 +123,7 @@ export function initBattle(state, rng, foeIds, boss) {
   state.lampOil = state.lampMax;
   state.tumbalUsed = false;
   state.kelirUsed = false;
+  state.bayangUsed = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -394,4 +395,33 @@ export function useKelirBalik(state, rng) {
   playEchoes(state, rng);
   state.stats.kelir = (state.stats.kelir || 0) + 1;
   return { ok: true, fired };
+}
+
+// Bayang Ganda (Twin Shadow): once per battle, the lamp splits — copy the
+// strongest queued shadow so it echoes twice. A timing decision: twin a fat
+// attack before Kelir Balik fires the queue now, or twin block before a boss
+// intent lands. The copy keeps the original's strength and lamp scaling.
+export function echoScore(entry) {
+  let s = 0;
+  for (const op of entry.ops || []) {
+    if (op.t === 'dmg') s += op.n;
+    else if (op.t === 'multi') s += op.h * op.n;
+    else if (op.t === 'aoe') s += op.n * 2;
+    else if (op.t === 'blk') s += op.n * 0.8;
+    else if (op.t === 'heal') s += op.n * 0.8;
+    else if (op.t === 'drw') s += op.n * 3;
+    else if (op.t === 'st') s += op.n * 2;
+  }
+  return s * (entry.strength || 1);
+}
+export function useBayangGanda(state) {
+  if (state.bayangUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  if (!state.echoQueue.length) return { ok: false, reason: 'no shadows' };
+  let best = state.echoQueue[0];
+  for (const e of state.echoQueue) if (echoScore(e) > echoScore(best)) best = e;
+  state.bayangUsed = true;
+  state.echoQueue.push({ name: `${best.name} (twin)`, ops: best.ops.map((o) => ({ ...o })), strength: best.strength || 1 });
+  state.stats.bayang = (state.stats.bayang || 0) + 1;
+  return { ok: true, copied: best.name, queued: state.echoQueue.length };
 }
