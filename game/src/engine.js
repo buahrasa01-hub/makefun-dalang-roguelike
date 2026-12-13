@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false, tukarUsed: false, sembunyiUsed: false, echoHeld: false, bangkitUsed: false, tundaUsed: false, foeDelayed: false,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -129,6 +129,8 @@ export function initBattle(state, rng, foeIds, boss) {
   state.sembunyiUsed = false;
   state.echoHeld = false;
   state.bangkitUsed = false;
+  state.tundaUsed = false;
+  state.foeDelayed = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -250,8 +252,10 @@ export function playCard(state, rng, handIdx, targetIdx) {
 export function endTurn(state, rng) {
   state.discardPile.push(...state.hand);
   state.hand = [];
-  // foe intents act
-  for (const foe of state.currentFoes) {
+  // foe intents act (Tunda Lakon: the whole scene waits one turn)
+  const delayed = state.foeDelayed;
+  state.foeDelayed = false;
+  for (const foe of delayed ? [] : state.currentFoes) {
     if (!foe.alive) continue;
     if (foe.block > 0) foe.block = 0;
     const intent = foe.intents[state.battleTurn % foe.intents.length];
@@ -514,4 +518,21 @@ export function useBangkitBayang(state) {
   state.hand.push({ ...target, cost: 0, _bangkit: true });
   state.stats.bangkit = (state.stats.bangkit || 0) + 1;
   return { ok: true, raised: target.name, hand: state.hand.length };
+}
+
+// Tunda Lakon (Delay the Scene): once per battle, the dalang holds the puppets
+// still — every living foe skips its intent at the end of this turn (no attack,
+// no defend, no buff, no phase shift), while your echoes still strike at dawn.
+// A survival/timing decision: spend it to live through a boss phase intent and
+// let the echo queue land, or waste it on a turn you would have survived anyway.
+export function useTundaLakon(state) {
+  if (state.tundaUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  const alive = state.currentFoes.filter((f) => f.alive && f.hp > 0);
+  if (!alive.length) return { ok: false, reason: 'no foes' };
+  if (state.foeDelayed) return { ok: false, reason: 'already delayed' };
+  state.tundaUsed = true;
+  state.foeDelayed = true;
+  state.stats.tunda = (state.stats.tunda || 0) + 1;
+  return { ok: true, delayed: alive.length };
 }

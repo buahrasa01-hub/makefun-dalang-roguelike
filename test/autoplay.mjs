@@ -1,6 +1,6 @@
 // DALANG autoplay: pool asserts, 1000 heuristic full runs, determinism, echo projection.
 import { assertPools, CARD_POOL, FOE_POOL, DALANGS } from '../game/src/data.js';
-import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon, useSembunyiBayang, playEchoes, useBangkitBayang, bangkitTarget } from '../game/src/engine.js';
+import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale, chooseVerse, VERSES, useTumbal, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, useTukarLakon, useSembunyiBayang, playEchoes, useBangkitBayang, bangkitTarget, useTundaLakon } from '../game/src/engine.js';
 import { makeRng } from '../game/src/random.js';
 
 assertPools();
@@ -31,6 +31,7 @@ function botBattle(S, rng) {
     if (!S.padamUsed && S.hp < 26 && S.echoQueue.length >= 3 && S.currentFoes.some((f) => f.alive && f.boss)) usePadamLampu(S); // snuff the lamp for cover when low
     if (!S.tukarUsed && S.hand.length >= 3 && S.hand.every((c) => c.cost > S.lampOil) && S.currentFoes.some((f) => f.alive && f.boss)) { if (useTukarLakon(S, rng).ok) continue; } // swap a dead hand, play the new one
     { const proj = playEchoProjection(S); const alive = S.currentFoes.filter((f) => f.alive && f.hp > 0); if (!S.sembunyiUsed && !S.echoHeld && S.echoQueue.length >= 3 && alive.some((f) => f.boss) && proj.dmg < Math.min(...alive.map((f) => f.hp)) && S.hp > 35) useSembunyiBayang(S); } // hide a fat queue vs boss, strike harder later
+    { const alive = S.currentFoes.filter((f) => f.alive && f.hp > 0); const incoming = alive.reduce((a, f) => { const it = f.intents[S.battleTurn % f.intents.length]; return a + (it && (it.type === 'attack' || it.type === 'aoe') ? it.value : 0); }, 0); if (!S.tundaUsed && alive.some((f) => f.boss) && incoming >= 10 && S.hp - Math.max(0, incoming - (S.block || 0)) < 40) useTundaLakon(S); } // hold the puppets through a boss intent
     if (!S.tumbalUsed && S.hp > 30 && S.lampOil === 0 && S.currentFoes.some((f) => f.boss && f.alive)) useTumbal(S, rng); // burn HP for tempo when starved
     if ((S.crescendo || 0) >= 2) useFinale(S, rng); // ring the saron when charged
     if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) { S.status = 'reward'; S.stats.battlesWon++; break; }
@@ -274,4 +275,28 @@ if (softlocks > 0) process.exit(1);
   const onceRefused = useBangkitBayang(S).ok === false && S.discardPile.length === 1;
   console.log(`bangkit bayang: emptyRefused=${emptyRefused} raisedFat/free=${raiseOk} dmg11/exhausted=${exhaustOk} once=${onceRefused} ${emptyRefused&&raiseOk&&exhaustOk&&onceRefused?'OK':'FAIL'}`);
   if (!(emptyRefused && raiseOk && exhaustOk && onceRefused)) process.exit(1);
+}
+
+// tunda lakon exactness: foes skip intent at end of turn (no damage), flag clears, once, no-foes refused
+{
+  const rng = makeRng(103);
+  const S = createRunState(103, 'bima', 'campaign', 0);
+  initBattle(S, rng, [FOE_POOL[0].id], false);
+  S.currentFoes = [];
+  const noFoesRefused = useTundaLakon(S).ok === false && !S.tundaUsed;
+  initBattle(S, rng, [FOE_POOL[0].id], false);
+  S.currentFoes[0].intents = [{ type: 'attack', value: 14 }];
+  S.battleTurn = 1; S.hp = 40; S.block = 0; S.hand = []; S.echoQueue = [];
+  const r = useTundaLakon(S);
+  endTurn(S, rng);
+  const heldOk = r.ok && r.delayed === 1 && S.hp === 40 && !S.foeDelayed && S.status === 'battle';
+  const onceRefused = useTundaLakon(S).ok === false && !S.foeDelayed;
+  // control: same intent without Tunda does land
+  S.currentFoes[0].intents = [{ type: 'attack', value: 14 }];
+  S.battleTurn = 1; S.hand = []; S.echoQueue = []; S.block = 0;
+  const hpBefore = S.hp;
+  endTurn(S, rng);
+  const controlOk = hpBefore - S.hp === 14;
+  console.log(`tunda lakon: noFoesRefused=${noFoesRefused} held/noDmg=${heldOk} once=${onceRefused} controlDmg14=${controlOk} ${noFoesRefused&&heldOk&&onceRefused&&controlOk?'OK':'FAIL'}`);
+  if (!(noFoesRefused && heldOk && onceRefused && controlOk)) process.exit(1);
 }

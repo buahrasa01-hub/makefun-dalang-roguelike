@@ -531,3 +531,13 @@ h1.title{color:#ffd97a;text-shadow:0 3px 0 #7a4a1e,0 0 44px #e8a33dcc,0 10px 28p
 .echo-queue .echo-item{font-size:13.5px}
 .echo-queue .proj{font-size:14px;margin-top:3px;padding-top:3px}
 .echo-queue .btn.kelir,.echo-queue .btn.bayang,.echo-queue .btn.padam,.echo-queue .btn.sembunyi,.echo-queue .btn.bangkit{padding:4px 10px;margin-top:4px}
+
+/* ===== v22: Tunda Lakon ===== */
+.btn.tunda{font-size:13px;padding:11px 12px;border-color:#7ab8e8;color:#dcefff;background:linear-gradient(#0d2a44,#061626)}
+.btn.tunda:not(:disabled){box-shadow:0 0 16px #4da3ff66;animation:finalePulse 1.6s ease-in-out infinite}
+.btn.tunda:disabled{opacity:.45;box-shadow:none}
+.battle-bar{gap:8px}
+.btn.tukar{font-size:13px;padding:11px 12px}
+.btn.tumbal{font-size:12.5px;padding:11px 10px}
+.btn.finale{font-size:13.5px;padding:11px 12px}
+.mech-strip{gap:4px}.mech-strip span{font-size:11px;padding:4px 7px}

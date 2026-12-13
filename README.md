@@ -38,6 +38,8 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
   intent meanwhile.
 - **Bangkit Bayang** — once per battle, raise your strongest discarded
   card into hand at 0 oil; it exhausts after play. Recursion, timed.
+- **Tunda Lakon** — once per battle, hold the puppets still: every foe
+  skips its intent at the end of this turn while your echoes still strike.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 
