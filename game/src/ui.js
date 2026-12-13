@@ -1,6 +1,6 @@
 // DALANG ui: menu, battle (echo queue + lamp stance), map, codex, shop, rest, events.
 import { CARD_POOL, PUSAKA_POOL, FOE_POOL, BOSS_POOL, EVENT_POOL, JAMU_POOL, DALANGS, MODES, assertPools } from './data.js';
-import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS } from './engine.js';
+import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS, useFinale, FINALE_COST, FINALE_DMG } from './engine.js';
 import { makeRng, dailySeed } from './random.js';
 import { puppetSVG, lampSVG, batikStrip, gununganSVG, cardArtSVG, ALIRAN_COLOR, intentIcon, familyInfo } from './render.js';
 import { sfx, startAudio, toggleMute, isMuted, setMood } from './audio.js';
@@ -51,6 +51,7 @@ function act(name, arg) {
   else if (name === 'tab') { codexTab = arg; render(); }
   else if (name === 'node') enterNode(+arg);
   else if (name === 'endturn') doEndTurn();
+  else if (name === 'finale') doFinale();
   else if (name === 'pos') { setLampPosition(S, arg); sfx('lamp'); logMsg = `Lamp ${arg}: echoes ${Math.round(LAMP_POSITIONS[arg].echoMult * 100)}%`; save(); render(); }
   else if (name === 'reward') pickReward(+arg);
   else if (name === 'shop-buy') shopBuy(arg);
@@ -98,7 +99,7 @@ function renderMenu() {
     <div class="aliran-badge" style="border-color:${ALIRAN_COLOR[d.aliran]};color:${ALIRAN_COLOR[d.aliran]}">${esc(d.aliran).toUpperCase()}</div><h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
   frame(`${gununganSVG('menu-gunungan')}<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
   <div class="tagline">Every card is the shadow of your deed — it returns to collect next turn. Move the lamp, and the past changes shape.</div>
-  <div class="mech-strip"><span>◆ Shadow Echo repeats every card</span><span>◆ Lamp Flicker forecast</span><span>♪ Gamelan Beat: 3 aliran = +1 oil, draw 1</span><span>◆ 3 acts · 15 three-phase bosses</span></div>
+  <div class="mech-strip"><span>◆ Shadow Echo repeats every card</span><span>🔔 Saron Finale: 2 Beat charges = 9 AoE + burn</span><span>♪ Gamelan Beat: 3 aliran = +1 oil, draw 1</span><span>◆ 3 acts · 15 three-phase bosses</span></div>
   <div class="dalang-row">${cards}</div>
   <div class="menu-bar">
     <select id="mode">${MODES.map((m) => `<option value="${m.id}" ${selMode === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
@@ -120,6 +121,7 @@ function renderHow() {
   <p><b>Shadow Echo:</b> every card played repeats its effect at the start of next turn. The echo queue (left of the foes) shows exactly what is coming, with projected damage/block.</p>
   <p><b>Lamp Flicker:</b> energy is lamp oil. Bright turns grant +1 oil and stronger echoes; Dim turns cost 1 oil but weaken enemy intents. The 3-turn forecast is always shown.</p>
   <p><b>Gamelan Beat:</b> play cards of 3 different aliran (api, bumi, angin, bayangan) in one turn and the gamelan strikes — +1 lamp oil and draw 1. The beat meter sits under the turn timeline.</p>
+  <p><b>Saron Finale:</b> every Gamelan Beat struck charges the great saron gong (max 3, charges carry between battles). Spend 2 charges from the battle bar to ring it — 9 damage and 2 burn to every foe.</p>
   <p><b>Lamp Position (A/S/D):</b> Dekat = echoes 90%, −1 oil. Tengah = 60%. Jauh = 35%, +1 oil and draw. Your shadow length on the kelir follows the lamp.</p>
   <p>Click a card (or keys 1–9) to play it on the first living foe; click a foe first to aim. Space ends the turn. Draft cards, buy pusaka and jamu, rest or Tempa-forge upgrades, and cross 3 acts of 15 floors — the boss gate ends each act and the run.</p>
   <p>Modes: Campaign, Daily Seed, Endless Kelir, Tantangan modifiers, Boss Rush. Ten Tingkat Lampu ascensions raise foe strength.</p></div>
@@ -187,6 +189,7 @@ function renderBattle() {
   <div class="battle-bar">
     <div class="piles"><span>Draw ${S.drawPile.length}</span><span>Discard ${S.discardPile.length}</span><span>Exhaust ${S.exhaustPile.length}</span>
     <span>${S.jamu.map((j, i) => `<button class="btn small" data-act="jamu" data-arg="${i}" title="${esc(j.desc)}">${esc(j.name)}</button>`).join(' ')}</span></div>
+    <span class="finale-wrap"><button class="btn finale ${(S.crescendo||0)>=FINALE_COST?'ready':''}" data-act="finale" ${(S.crescendo||0)>=FINALE_COST?'':'disabled'}>🔔 Saron Finale ${'●'.repeat(S.crescendo||0)}${'○'.repeat(3-(S.crescendo||0))} · ${FINALE_DMG} AoE+burn</button></span>
     <button class="btn primary" data-act="endturn" style="font-size:20px;padding:14px 34px">End Turn ⏎</button>
   </div>
   <div class="hand">${S.hand.map((c, i) => cardHTML(c, i)).join('') || '<p style="font-size:18px">Hand empty — end the turn and let the shadows strike.</p>'}</div>`, S.act);
@@ -203,7 +206,7 @@ function playFromHand(i) {
   const res = playCard(S, rng, i, S.aim ?? 0);
   if (!res.ok) { logMsg = 'Not enough lamp oil.'; renderBattle(); return; }
   sfx(card.type === 'attack' ? 'hit' : 'card');
-  logMsg = res.beat ? '♪ Gamelan Beat! +1 lamp oil, draw 1.' : `${card.name} — its shadow echoes next turn.`;
+  logMsg = res.beat ? `♪ Gamelan Beat! +1 oil, draw 1, saron charge ${S.crescendo}/3.` : `${card.name} — its shadow echoes next turn.`;
   hoverCard = null; save();
   if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) { finishBattle(); return; }
   renderBattle();
@@ -215,6 +218,17 @@ function floatDmg(foeIdx, n) {
   const d = document.createElement('div'); d.className = 'dmg-float'; d.textContent = `-${n}`;
   d.style.left = '60px'; d.style.top = '40px'; el.appendChild(d);
   setTimeout(() => d.remove(), 1000);
+}
+function doFinale() {
+  const before = S.currentFoes.map((f) => f.hp);
+  const res = useFinale(S, rng);
+  if (!res.ok) { logMsg = 'Saron not charged — strike a Gamelan Beat first.'; renderBattle(); return; }
+  sfx('hit'); bannerMsg = '🔔 SARON FINALE';
+  logMsg = `Saron Finale rings: ${res.dmg} damage + burn to ${res.targets} foe(s).`;
+  save();
+  if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) { finishBattle(); return; }
+  renderBattle();
+  S.currentFoes.forEach((f, fi) => { const lost = before[fi] - f.hp; if (lost > 0) floatDmg(fi, lost); });
 }
 function doEndTurn() {
   const echoCount = S.echoQueue.length;
@@ -478,7 +492,7 @@ function shotScene(shot) {
     { name: 'Perisai Kelir', ops: [{ t: 'blk', n: 8 }], strength: 1 },
     { name: 'Sabet Api', ops: [{ t: 'dmg', n: 6 }, { t: 'st', s: 'burn', n: 2 }], strength: 1 },
   ];
-  S.beatAliran = ['api', 'bayangan']; S.beatDone = false;
+  S.beatAliran = ['api', 'bayangan']; S.beatDone = false; S.crescendo = 2;
   hoverCard = S.hand[0] || null;
   screen = 'battle'; renderBattle();
 }

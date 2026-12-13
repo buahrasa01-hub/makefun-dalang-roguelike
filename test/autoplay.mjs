@@ -1,6 +1,6 @@
 // DALANG autoplay: pool asserts, 1000 heuristic full runs, determinism, echo projection.
 import { assertPools, CARD_POOL, FOE_POOL, DALANGS } from '../game/src/data.js';
-import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition } from '../game/src/engine.js';
+import { createRunState, initBattle, playCard, endTurn, playEchoProjection, setLampPosition, useFinale } from '../game/src/engine.js';
 import { makeRng } from '../game/src/random.js';
 
 assertPools();
@@ -25,6 +25,7 @@ function botBattle(S, rng) {
       }
       if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) break;
     }
+    if ((S.crescendo || 0) >= 2) useFinale(S, rng); // ring the saron when charged
     if (S.currentFoes.every((f) => !f.alive || f.hp <= 0)) { S.status = 'reward'; S.stats.battlesWon++; break; }
     endTurn(S, rng);
   }
@@ -95,3 +96,19 @@ console.log(`deterministic replay: ${JSON.stringify(a) === JSON.stringify(b) ? '
   console.log(`echo projection dekat: dmg=${p.dmg} blk=${p.blk} expected dmg=9 blk=5 ${p.dmg === 9 && p.blk === 5 ? 'OK' : 'FAIL'}`);
 }
 if (softlocks > 0) process.exit(1);
+
+// saron finale exactness: 2 charges -> 9 AoE + burn, charge spent; 1 charge -> refused
+{
+  const rng = makeRng(11);
+  const S = createRunState(11, 'bima', 'campaign', 0);
+  initBattle(S, rng, [FOE_POOL[0].id, FOE_POOL[1].id], false);
+  const hp0 = S.currentFoes.map((f) => f.hp);
+  S.crescendo = 1;
+  const refused = useFinale(S, rng).ok === false && S.crescendo === 1;
+  S.crescendo = 2;
+  const r = useFinale(S, rng);
+  const dmgOk = S.currentFoes.every((f, i) => hp0[i] - f.hp === 9);
+  const burnOk = S.currentFoes.every((f) => f.statusEffects.some((x) => x.s === 'burn' && x.n === 2));
+  console.log(`saron finale: refused@1=${refused} ok=${r.ok} dmg9=${dmgOk} burn2=${burnOk} chargeLeft=${S.crescendo} ${refused && r.ok && dmgOk && burnOk && S.crescendo === 0 ? 'OK' : 'FAIL'}`);
+  if (!(refused && r.ok && dmgOk && burnOk)) process.exit(1);
+}

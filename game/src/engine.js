@@ -11,7 +11,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false,
+    lampPosition: 'tengah', muted: false, crescendo: 0,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -194,6 +194,7 @@ export function playCard(state, rng, handIdx, targetIdx) {
     state.lampOil = Math.min(state.lampMax + 1, state.lampOil + 1);
     drawCards(state, rng, 1);
     state.stats.beats = (state.stats.beats || 0) + 1;
+    state.crescendo = Math.min(3, (state.crescendo || 0) + 1); // Beat charges the Saron Finale
   }
   state.block = state.block || 0;
   return { ok: true, beat };
@@ -313,4 +314,18 @@ export function playPusaka(state, rng, pusakaId) {
 
 export function winDefeat(result) {
   return result === 'win' || result === 'defeat';
+}
+
+// Saron Finale: spend 2 Beat charges -> 9 AoE damage + 2 burn to every living foe.
+// Charges persist across battles within a run (max 3), so drafting for Beat pays off twice.
+export const FINALE_COST = 2, FINALE_DMG = 9, FINALE_BURN = 2;
+export function useFinale(state, rng) {
+  if ((state.crescendo || 0) < FINALE_COST) return { ok: false, reason: 'no charge' };
+  const alive = state.currentFoes.filter((f) => f.alive && f.hp > 0);
+  if (!alive.length) return { ok: false, reason: 'no foes' };
+  state.crescendo -= FINALE_COST;
+  applyOps(state, [{ t: 'aoe', n: FINALE_DMG }], rng, 0);
+  for (const foe of alive) if (foe.alive && foe.hp > 0) foe.statusEffects.push({ s: 'burn', n: FINALE_BURN });
+  state.stats.finales = (state.stats.finales || 0) + 1;
+  return { ok: true, dmg: FINALE_DMG, targets: alive.length };
 }
