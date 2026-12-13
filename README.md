@@ -29,6 +29,8 @@ three-phase bosses, 90 events, 5 dalangs, 180-room kelir
   intent lands, at the cost of next turn's free echo strike.
 - **Bayang Ganda** — once per battle, split the lamp: copy your strongest
   queued shadow so it echoes twice. Twin a fat attack, then Kelir Balik.
+- **Padam Lampu** — once per battle, snuff the lamp: burn the whole echo
+  queue for +6 block, heal 2 and +1 oil per shadow. Survival now, echoes never.
 - **Lamp Position** — Dekat (echo 90%, −1 oil), Tengah (60%), Jauh (35%,
   +1 oil, draw). The hero's shadow length on the kelir follows the lamp.
 

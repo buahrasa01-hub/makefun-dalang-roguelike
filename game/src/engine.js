@@ -27,7 +27,7 @@ export function createRunState(seed, dalangId, mode, ascension) {
     seed, mode, ascension, dalangId,
     hp: dal.hp, maxHp: dal.hp, gold: 99,
     lampOil: 3, lampMax: 3, lampTurn: 0, lampForecast: ['bright', 'bright', 'dim'],
-    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false,
+    lampPosition: 'tengah', muted: false, crescendo: 0, verse: null, verseTurn: -1, tumbalUsed: false, kelirUsed: false, bayangUsed: false, padamUsed: false,
     act: 0, floor: 0, roomIndex: 0,
     deck: dal.deckIds.slice(),
     hand: [], drawPile: [], discardPile: [], exhaustPile: [],
@@ -124,6 +124,7 @@ export function initBattle(state, rng, foeIds, boss) {
   state.tumbalUsed = false;
   state.kelirUsed = false;
   state.bayangUsed = false;
+  state.padamUsed = false;
   state.status = 'battle';
   startTurn(state, rng);
 }
@@ -424,4 +425,23 @@ export function useBayangGanda(state) {
   state.echoQueue.push({ name: `${best.name} (twin)`, ops: best.ops.map((o) => ({ ...o })), strength: best.strength || 1 });
   state.stats.bayang = (state.stats.bayang || 0) + 1;
   return { ok: true, copied: best.name, queued: state.echoQueue.length };
+}
+
+// Padam Lampu (Snuff the Lamp): once per battle, snuff the lamp and burn the
+// whole Shadow Echo queue for immediate cover — +6 block, heal 2 and +1 lamp oil per
+// shadow consumed. A survival decision: trade next turn's echo strike (or a
+// Kelir Balik kill) for block before a boss intent lands and oil to play on.
+export const PADAM_BLOCK = 6, PADAM_OIL = 1;
+export function usePadamLampu(state) {
+  if (state.padamUsed) return { ok: false, reason: 'spent' };
+  if (state.status !== 'battle') return { ok: false, reason: 'no battle' };
+  if (!state.echoQueue.length) return { ok: false, reason: 'no shadows' };
+  const burned = state.echoQueue.length;
+  state.padamUsed = true;
+  state.echoQueue = [];
+  state.block = (state.block || 0) + PADAM_BLOCK * burned;
+  state.hp = Math.min(state.maxHp, state.hp + 2 * burned);
+  state.lampOil = Math.min(state.lampMax + PADAM_OIL * burned, state.lampOil + PADAM_OIL * burned);
+  state.stats.padam = (state.stats.padam || 0) + 1;
+  return { ok: true, burned, block: state.block, oil: state.lampOil };
 }

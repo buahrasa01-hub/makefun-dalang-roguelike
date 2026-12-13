@@ -1,6 +1,6 @@
 // DALANG ui: menu, battle (echo queue + lamp stance), map, codex, shop, rest, events.
 import { CARD_POOL, PUSAKA_POOL, FOE_POOL, BOSS_POOL, EVENT_POOL, JAMU_POOL, DALANGS, MODES, assertPools } from './data.js';
-import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS, useFinale, FINALE_COST, FINALE_DMG, VERSES, chooseVerse, useTumbal, TUMBAL_HP, useKelirBalik, useBayangGanda, echoScore } from './engine.js';
+import { createRunState, initBattle, playCard, endTurn, setLampPosition, playEchoProjection, LAMP_POSITIONS, useFinale, FINALE_COST, FINALE_DMG, VERSES, chooseVerse, useTumbal, TUMBAL_HP, useKelirBalik, useBayangGanda, echoScore, usePadamLampu, PADAM_BLOCK } from './engine.js';
 import { makeRng, dailySeed } from './random.js';
 import { puppetSVG, lampSVG, batikStrip, gununganSVG, cardArtSVG, ALIRAN_COLOR, intentIcon, familyInfo } from './render.js';
 import { sfx, startAudio, toggleMute, isMuted, setMood } from './audio.js';
@@ -56,6 +56,7 @@ function act(name, arg) {
   else if (name === 'tumbal') doTumbal();
   else if (name === 'kelir') doKelir();
   else if (name === 'bayang') doBayang();
+  else if (name === 'padam') doPadam();
   else if (name === 'verse') { chooseVerse(S, arg); const v=VERSES.find(x=>x.id===arg); logMsg=`♪ ${v.name} carries Act ${S.act+1}.`; screen='map'; save(); render(); }
   else if (name === 'pos') { setLampPosition(S, arg); sfx('lamp'); logMsg = `Lamp ${arg}: echoes ${Math.round(LAMP_POSITIONS[arg].echoMult * 100)}%`; save(); render(); }
   else if (name === 'reward') pickReward(+arg);
@@ -105,7 +106,7 @@ function renderMenu() {
     <div class="aliran-badge" style="border-color:${ALIRAN_COLOR[d.aliran]};color:${ALIRAN_COLOR[d.aliran]}">${esc(d.aliran).toUpperCase()}</div><h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
   frame(`${gununganSVG('menu-gunungan')}<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
   <div class="tagline">Every card is the shadow of your deed — it returns to collect next turn. Move the lamp, and the past changes shape.</div>
-  <div class="mech-strip"><span>◆ Shadow Echo</span><span>🔔 Saron 9 AoE</span><span>♪ Beat 3 aliran</span><span>🎵 Sinden Verse</span><span>🪔 Tumbal −4 HP</span><span>🪞 Kelir: NOW</span><span>👥 Bayang Ganda: twin shadow</span></div>
+  <div class="mech-strip"><span>◆ Shadow Echo</span><span>🔔 Saron 9 AoE</span><span>♪ Beat 3 aliran</span><span>🎵 Sinden Verse</span><span>🪔 Tumbal −4 HP</span><span>🪞 Kelir: NOW</span><span>👥 Bayang: twin</span><span>🌑 Padam: burn queue</span></div>
   <div class="dalang-row">${cards}</div>
   <div class="menu-bar">
     <select id="mode">${MODES.map((m) => `<option value="${m.id}" ${selMode === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
@@ -132,6 +133,7 @@ function renderHow() {
   <p><b>Tumbal Lampu:</b> once per battle, burn 4 HP to feed the lamp — +2 oil immediately, draw 1, and +1 saron charge. Tempo now, paid in boss-gate HP. The button sits beside Saron Finale and greys out once spent.</p>
   <p><b>Kelir Balik:</b> once per battle, flip the screen and fire the whole Shadow Echo queue immediately instead of next turn — same lamp-scaled strength. Take the kill or the block before the foe intent lands, and give up next turn's free echo strike. The button lives in the echo queue panel.</p>
   <p><b>Bayang Ganda:</b> once per battle, split the lamp and copy your strongest queued shadow so it echoes twice — twin a fat attack, then Kelir Balik to fire the whole queue now, or twin block before a boss intent lands. The button sits under Kelir Balik in the echo panel and names the shadow it will copy.</p>
+  <p><b>Padam Lampu:</b> once per battle, snuff the lamp and burn the whole Shadow Echo queue for immediate cover — +6 block, heal 2 and +1 lamp oil per shadow consumed. Trade next turn's echo strike for survival before a boss intent lands. The button sits under Bayang Ganda in the echo panel and shows the block it will grant.</p>
   <p><b>Lamp Position (A/S/D):</b> Dekat = echoes 90%, −1 oil. Tengah = 60%. Jauh = 35%, +1 oil and draw. Your shadow length on the kelir follows the lamp.</p>
   <p>Click a card (or keys 1–9) to play it on the first living foe; click a foe first to aim. Space ends the turn. Draft cards, buy pusaka and jamu, rest or Tempa-forge upgrades, and cross 3 acts of 15 floors — the boss gate ends each act and the run.</p>
   <p>Modes: Campaign, Daily Seed, Endless Kelir, Tantangan modifiers, Boss Rush. Ten Tingkat Lampu ascensions raise foe strength.</p></div>
@@ -194,7 +196,7 @@ function renderBattle() {
       <div class="hpbar"><i style="width:${(S.hp / S.maxHp) * 100}%"></i><span>${Math.max(0, S.hp)}/${S.maxHp}${S.block ? ` · block ${S.block}` : ''}</span></div>
       <div class="foe-name">${esc(DALANGS.find((d) => d.id === S.dalangId).name)} · Turn ${S.battleTurn}</div></div>
     <div class="echo-strike" aria-hidden="true"><svg viewBox="0 0 520 180"><defs><linearGradient id="echoArc" x1="0" x2="1"><stop offset="0" stop-color="#9a86ff" stop-opacity="0"/><stop offset=".55" stop-color="#c9a6ff"/><stop offset="1" stop-color="#ffd97a"/></linearGradient></defs><path d="M8 150 Q240 -30 492 92" fill="none" stroke="url(#echoArc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14"/><path d="M492 92 l-34 -4 l20 22 l-26 8 l34 12z" fill="#ffd97a"/><circle cx="492" cy="92" r="17" fill="none" stroke="#ffd97a" stroke-width="4"/><circle cx="492" cy="92" r="5" fill="#fff2c8"/></svg><b>ECHO ×${Math.round(LAMP_POSITIONS[S.lampPosition].echoMult * 100)}%</b></div>
-    <div class="echo-queue"><h4>SHADOW ECHO QUEUE</h4>${echoes}${hoverProj}<button class="btn kelir" data-act="kelir" ${S.kelirUsed || !S.echoQueue.length ? 'disabled' : ''} title="Once per battle: fire every queued echo right now instead of next turn">🪞 KELIR BALIK${S.kelirUsed ? ' · spent' : S.echoQueue.length ? ` — fire ${S.echoQueue.length} echoes NOW` : ' — no shadows'}</button><button class="btn bayang" data-act="bayang" ${S.bayangUsed || !S.echoQueue.length ? 'disabled' : ''} title="Once per battle: copy your strongest queued shadow so it echoes twice">👥 BAYANG GANDA${S.bayangUsed ? ' · spent' : twinBest ? ` — twin ${esc(twinBest.name)}` : ' — no shadows'}</button></div>
+    <div class="echo-queue"><h4>SHADOW ECHO QUEUE</h4>${echoes}${hoverProj}<button class="btn kelir" data-act="kelir" ${S.kelirUsed || !S.echoQueue.length ? 'disabled' : ''} title="Once per battle: fire every queued echo right now instead of next turn">🪞 KELIR BALIK${S.kelirUsed ? ' · spent' : S.echoQueue.length ? ` — fire ${S.echoQueue.length} echoes NOW` : ' — no shadows'}</button><button class="btn bayang" data-act="bayang" ${S.bayangUsed || !S.echoQueue.length ? 'disabled' : ''} title="Once per battle: copy your strongest queued shadow so it echoes twice">👥 BAYANG GANDA${S.bayangUsed ? ' · spent' : twinBest ? ` — twin ${esc(twinBest.name)}` : ' — no shadows'}</button><button class="btn padam" data-act="padam" ${S.padamUsed || !S.echoQueue.length ? 'disabled' : ''} title="Once per battle: burn every queued shadow for +6 block, heal 2 and +1 oil each">🌑 PADAM LAMPU${S.padamUsed ? ' · spent' : S.echoQueue.length ? ` — burn ${S.echoQueue.length} = +${PADAM_BLOCK * S.echoQueue.length} blk, +${2 * S.echoQueue.length} HP, +${S.echoQueue.length} oil` : ' — no shadows'}</button></div>
     <div class="foes">${S.currentFoes.map((f, i) => foeHTML(f, i, i === (S.aim ?? 0) ? proj.dmg : 0)).join('')}</div>
   </div>
   <div class="battle-bar">
@@ -265,6 +267,13 @@ function doBayang() {
   if (!res.ok) { logMsg = res.reason === 'no shadows' ? 'No shadow to twin yet.' : 'Bayang Ganda already spent this battle.'; renderBattle(); return; }
   sfx('echo'); bannerMsg = '👥 BAYANG GANDA';
   logMsg = `The lamp splits: ${res.copied} will echo twice (${res.queued} shadows queued).`;
+  save(); renderBattle();
+}
+function doPadam() {
+  const res = usePadamLampu(S);
+  if (!res.ok) { logMsg = res.reason === 'no shadows' ? 'No shadows to burn.' : 'Padam Lampu already spent this battle.'; renderBattle(); return; }
+  sfx('lamp'); bannerMsg = '🌑 PADAM LAMPU';
+  logMsg = `The lamp goes dark: ${res.burned} shadow(s) burned for block ${res.block} and oil ${res.oil}.`;
   save(); renderBattle();
 }
 function doEndTurn() {

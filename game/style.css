@@ -445,7 +445,7 @@ h1.title{font-size:72px}
 .foe-name{font-size:21px;text-shadow:0 2px 8px #000}
 .node-label{position:absolute;top:50px;left:50%;transform:translateX(-50%);font-size:10.5px;font-weight:bold;letter-spacing:1.5px;color:#170d05;background:#ffd97a;border-radius:999px;padding:2px 8px;white-space:nowrap;box-shadow:0 4px 10px #0009}
 .map-node{overflow:visible}
-.mech-strip span{font-size:14px}
+.mech-strip{gap:8px}.mech-strip span{font-size:13.5px;padding:5px 11px}
 .card.legend{box-shadow:0 0 0 2px #ffd97a,0 0 30px #e8a33d88,0 14px 30px #000b}
 .card.epic{box-shadow:0 0 0 2px #9a86ff,0 0 24px #9a86ff66,0 14px 30px #000b}
 .card.rare{box-shadow:0 0 0 1.5px #35c9a7aa,0 12px 26px #000a}
@@ -498,4 +498,10 @@ h1.title{color:#ffd97a;text-shadow:0 3px 0 #7a4a1e,0 0 44px #e8a33dcc,0 10px 28p
 .btn.bayang{display:block;width:100%;margin-top:6px;font-size:14px;padding:7px 10px;border-color:#7ee0c2;color:#d8fff2;background:linear-gradient(#0d3a2e,#06231b)}
 .btn.bayang:not(:disabled){box-shadow:0 0 16px #2ee6a866;animation:finalePulse 1.6s ease-in-out infinite}
 .btn.bayang:disabled{opacity:.45;box-shadow:none}
-.btn.kelir{padding:7px 10px}
+.btn.kelir{padding:6px 10px;font-size:13.5px}
+.btn.bayang{padding:6px 10px;font-size:13px}
+.btn.padam{display:block;width:100%;margin-top:6px;font-size:13px;padding:6px 10px;border-color:#ffb35e;color:#ffe3c2;background:linear-gradient(#3a2410,#1c1006)}
+.btn.padam:not(:disabled){box-shadow:0 0 16px #ff9a3d66;animation:finalePulse 1.6s ease-in-out infinite}
+.btn.padam:disabled{opacity:.45;box-shadow:none}
+.echo-queue{bottom:8px}
+.echo-queue .echo-item{font-size:14.5px;line-height:1.25}
