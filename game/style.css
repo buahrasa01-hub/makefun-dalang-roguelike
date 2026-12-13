@@ -144,3 +144,24 @@ input[type=search]{font-family:inherit;font-size:16px;padding:9px 14px;border-ra
 .screen>.menu-gunungan{opacity:.26}
 .dalang-card{background:linear-gradient(#241533f5,#170d05fa)}
 .map-node.avail{color:#3a2110}
+
+/* v3: bigger carved puppets, readable at thumbnail size */
+.dalang-card .puppet{height:168px}
+.hero-wrap{left:34px;width:196px}
+.hero-wrap .puppet{height:248px}
+.foe{width:216px}.foe .puppet{height:236px}
+.foe.boss{width:272px}.foe.boss .puppet{height:282px}
+.echo-ghosts{left:168px}.echo-ghosts .puppet{height:196px}
+.puppet .arm-front{transform-origin:134px 144px}
+.mini .puppet{height:118px}
+
+/* v3b fit: no clipped crowns/intent */
+.hero-wrap .puppet{height:230px}
+.foes{right:22px}
+.foe.boss{width:256px}.foe.boss .puppet{height:254px}
+.intent{top:-40px}
+.echo-ghosts .puppet{height:182px}
+
+.dalang-card .puppet{height:158px}
+.lamp-panel{transform:scale(.88)}
+.battle-gunungan{opacity:.34}

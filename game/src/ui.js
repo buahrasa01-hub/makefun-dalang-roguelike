@@ -94,7 +94,7 @@ function render() {
 function renderMenu() {
   setMood('menu');
   const cards = DALANGS.map((d, i) => `<div class="dalang-card ${selDalang === d.id ? 'sel' : ''}" data-act="dalang" data-arg="${d.id}">
-    ${puppetSVG({ family: i, hero: true, accent: ALIRAN_COLOR[d.aliran] })}
+    ${puppetSVG({ family: i, hero: true })}
     <h3>${esc(d.name)}</h3><div class="hp">${d.hp} HP · ${esc(d.aliran)}</div><p>${esc(d.passive)}</p></div>`).join('');
   frame(`${gununganSVG('menu-gunungan')}<h1 class="title">DALANG</h1><div class="subtitle">Bayangan Terakhir — The Last Shadow Play</div>
   <div class="tagline">Every card is the shadow of your deed — it returns to collect next turn. Move the lamp, and the past changes shape.</div>
@@ -159,14 +159,14 @@ function renderBattle() {
   setMood(S.currentFoes.some((f) => f.boss && f.alive) ? 'boss' : S.lampForecast[0]);
   frame(`${topbar()}
   <div class="arena"><div class="kelir-back"></div>${gununganSVG('battle-gunungan')}<div class="floor-line"></div>
-    <div class="echo-ghosts">${puppetSVG({ hero: true, ghost: true })}${puppetSVG({ hero: true, ghost: true })}</div>
+    <div class="echo-ghosts">${puppetSVG({ hero: true, ghost: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}${puppetSVG({ hero: true, ghost: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}</div>
     <div class="lamp-panel">${lampSVG(S.lampForecast[0])}
       <div class="energy">${S.lampOil}/${S.lampMax}<small>LAMP OIL</small></div>
       <div><div class="forecast">${fc}</div>
       <div class="pos-row" style="margin-top:6px">${['dekat', 'tengah', 'jauh'].map((p) => `<button class="pos-btn ${S.lampPosition === p ? 'sel' : ''}" data-act="pos" data-arg="${p}">${p[0].toUpperCase() + p.slice(1)} ${Math.round(LAMP_POSITIONS[p].echoMult * 100)}%</button>`).join('')}</div></div>
     </div>
     <div class="hero-shadow" style="width:${shadowW}px"></div>
-    <div class="hero-wrap">${puppetSVG({ hero: true, family: 0 })}
+    <div class="hero-wrap">${puppetSVG({ hero: true, family: DALANGS.findIndex((d) => d.id === S.dalangId) })}
       <div class="hpbar"><i style="width:${(S.hp / S.maxHp) * 100}%"></i><span>${Math.max(0, S.hp)}/${S.maxHp}${S.block ? ` · ⛨${S.block}` : ''}</span></div>
       <div class="foe-name">${esc(DALANGS.find((d) => d.id === S.dalangId).name)} · Turn ${S.battleTurn}</div></div>
     <div class="echo-queue"><h4>SHADOW ECHO QUEUE</h4>${echoes}${hoverProj}</div>
